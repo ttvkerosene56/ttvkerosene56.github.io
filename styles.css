@@ -408,7 +408,7 @@ h2{font-family:var(--pixel);font-size:clamp(24px,6vw,36px);font-weight:700;line-
 
 /* about */
 .about{display:flex;flex-direction:column;gap:20px;padding:20px;align-items:center}
-.about img{width:170px;flex:none}
+.about img{width:170px;height:auto;flex:none} /* auto height keeps the square bust render from stretching */
 .about p{color:#c9c9cf}
 .stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .stat{flex:1 1 150px;padding:12px 14px;border:2px solid var(--line);background:var(--panel-2)}

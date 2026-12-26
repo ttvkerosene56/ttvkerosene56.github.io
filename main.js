@@ -4,6 +4,25 @@
 
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* --------------------------------------------------- start at top on reload */
+  // Browsers normally restore the old scroll position on refresh. Turn that off
+  // so a refreshed page opens at the top (section links like #about still work).
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  if (!location.hash) {
+    const jumpTop = () => {
+      const root = document.documentElement;
+      const prev = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto'; // skip the CSS smooth-scroll animation
+      scrollTo(0, 0);
+      root.style.scrollBehavior = prev;
+    };
+    jumpTop();
+    if (document.readyState !== 'complete') {
+      addEventListener('DOMContentLoaded', jumpTop, { once: true });
+      addEventListener('load', jumpTop, { once: true });
+    }
+  }
+
   /* ---------------------------------------------------------- page loader */
   const loader = document.getElementById('page-loader');
   if (loader) {
