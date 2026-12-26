@@ -9,9 +9,11 @@ This repo is my personal portfolio website.
 | File | What it is |
 | --- | --- |
 | `index.html` | Main portfolio: hero, current experience, content links, about, contact |
-| `experiences.html` | Full list of past roles and communities |
-| `styles.css` | Shared styles for both pages (self-hosted Silkscreen + Press Start 2P fonts) |
-| `main.js` | Shared interactions: mobile menu, copy Discord tag, scroll reveal, scroll-spy nav, rubber-band overscroll, skin flip |
+| `experiences/` | Full list of past roles and communities |
+| `hire/` | Hire Me page: services, live hiring ticket chat, and Web Admin Console (`#admin`) |
+| `worker/` | Zero-dependency Cloudflare Worker that bridges `/hire/` tickets two-way with Discord threads |
+| `styles.css` | Shared styles across pages (self-hosted Silkscreen + Press Start 2P fonts) |
+| `main.js` | Shared interactions: mobile menu, copy Discord tag, scroll reveal, scroll-spy nav, rubber-band overscroll, 3D skin viewer |
 | `img/` | Logos, Minecraft skin renders, hero artwork |
 | `fonts/` | Self-hosted pixel fonts (with their OFL licenses) |
 

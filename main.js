@@ -100,15 +100,18 @@
 
   /* ---------------------------------------------------- toast notification */
   const toastEl = document.getElementById('toast');
+  const toastTitle = toastEl ? toastEl.querySelector('.toast-text b') : null;
   const toastMsg = document.getElementById('toast-msg');
   let toastTimer;
-  function showToast(message) {
+  function showToast(message, title = 'Copied to clipboard!') {
     if (!toastEl || !toastMsg) return;
+    if (toastTitle) toastTitle.textContent = title;
     toastMsg.textContent = message;
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
   }
+  window.keroToast = showToast;
 
   /* ---------------------------------------------------- copy to clipboard */
   document.querySelectorAll('[data-copy]').forEach(btn => {
@@ -335,7 +338,7 @@
       addEventListener('keydown', e => {
         const down = ['ArrowDown', 'PageDown', 'End', ' '].includes(e.key) && !e.shiftKey;
         const up = ['ArrowUp', 'PageUp', 'Home'].includes(e.key) || (e.key === ' ' && e.shiftKey);
-        if (e.target.closest('input,textarea,button')) return;
+        if (e.target.closest('input,textarea,select,button,[data-scrollable]')) return;
         if ((down && atBottom()) || (up && atTop())) {
           e.preventDefault();
           pull(down ? 60 : -60);
@@ -346,6 +349,7 @@
 
       const shouldStretch = d => (d > 0 && atBottom()) || (d < 0 && atTop());
       addEventListener('wheel', e => {
+        if (e.target.closest('[data-scrollable]')) return;
         const d = e.deltaY;
         if (offset !== 0 || shouldStretch(d)) {
           e.preventDefault();

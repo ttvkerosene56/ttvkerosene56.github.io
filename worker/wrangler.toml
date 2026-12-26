@@ -1,0 +1,16 @@
+name = "kerosene56-hire-relay"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+SITE_HIRE_URL = "https://ttvkerosene56.github.io/ttvkerosene56/hire"
+ALLOWED_ORIGINS = "https://ttvkerosene56.github.io,https://kerosene56.apps.bot-hosting.cloud"
+
+# Set secrets via Cloudflare Dashboard (Workers & Pages -> Settings -> Variables and Secrets)
+# or via CLI:
+#   npx wrangler secret put DISCORD_BOT_TOKEN
+#   npx wrangler secret put DISCORD_CHANNEL_ID
+#   npx wrangler secret put TICKET_SECRET
+#   npx wrangler secret put ADMIN_KEY
+# Optional:
+#   npx wrangler secret put DISCORD_OWNER_ID
