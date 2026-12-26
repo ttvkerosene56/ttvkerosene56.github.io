@@ -21,6 +21,50 @@
     });
   }
 
+  /* ---------------------------------------------------------- sky starfield */
+  const starBox = document.getElementById('sky-stars');
+  if (starBox && !reduceMotion) {
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 28; i++) {
+      const star = document.createElement('i');
+      const x = ((i * 37 + 13) % 97) + 1;
+      const y = ((i * 53 + 7) % 92) + 2;
+      const dur = 3.2 + (i % 5) * 0.9;
+      const delay = -((i * 0.7) % 4);
+      star.style.left = `${x}%`;
+      star.style.top = `${y}%`;
+      star.style.setProperty('--t', `${dur.toFixed(1)}s`);
+      star.style.setProperty('--dl', `${delay.toFixed(1)}s`);
+      frag.appendChild(star);
+    }
+    starBox.appendChild(frag);
+  }
+
+  /* ---------------------------------------------------- scroll progress bar */
+  const progressBar = document.getElementById('scroll-progress');
+  if (progressBar) {
+    const updateProgress = () => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      const pct = max > 0 ? Math.min(100, Math.max(0, (scrollY / max) * 100)) : 0;
+      progressBar.style.width = `${pct.toFixed(2)}%`;
+    };
+    addEventListener('scroll', updateProgress, { passive: true });
+    addEventListener('resize', updateProgress, { passive: true });
+    updateProgress();
+  }
+
+  /* ---------------------------------------------------- toast notification */
+  const toastEl = document.getElementById('toast');
+  const toastMsg = document.getElementById('toast-msg');
+  let toastTimer;
+  function showToast(message) {
+    if (!toastEl || !toastMsg) return;
+    toastMsg.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+  }
+
   /* ---------------------------------------------------- copy to clipboard */
   document.querySelectorAll('[data-copy]').forEach(btn => {
     const src = document.getElementById(btn.dataset.copy);
@@ -39,6 +83,7 @@
         try { document.execCommand('copy'); } catch {}
       }
       btn.textContent = 'Copied!';
+      showToast(text);
       clearTimeout(btn._copyTimer);
       btn._copyTimer = setTimeout(() => { btn.textContent = label; }, 1600);
     });
@@ -84,10 +129,74 @@
     });
   }
 
+  /* -------------------------------------------------- animated stat counters */
+  const counters = document.querySelectorAll('[data-count]');
+  if (!reduceMotion && 'IntersectionObserver' in window && counters.length) {
+    const countIO = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        const el = en.target;
+        countIO.unobserve(el);
+        const target = parseInt(el.dataset.count, 10);
+        const suffix = el.dataset.suffix || '';
+        if (Number.isNaN(target) || target <= 0) return;
+        const start = performance.now();
+        const duration = 680;
+        const tick = now => {
+          const t = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          el.textContent = `${Math.round(target * eased)}${suffix}`;
+          if (t < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    }, { threshold: 0.3 });
+    counters.forEach(el => countIO.observe(el));
+  }
+
   /* ------------------------------------------------------- skin showcase */
   const stage = document.getElementById('skin-stage');
+  const poseBadge = document.getElementById('pose-badge');
   if (stage) {
-    stage.addEventListener('click', () => stage.classList.toggle('turned'));
+    const poses = ['FRONT', 'BACK', 'STAND'];
+    let poseIdx = 0;
+    stage.addEventListener('click', () => {
+      poseIdx = (poseIdx + 1) % poses.length;
+      stage.dataset.pose = String(poseIdx);
+      if (poseBadge) poseBadge.textContent = poses[poseIdx];
+    });
+
+    if (!reduceMotion && matchMedia('(pointer: fine)').matches) {
+      stage.addEventListener('pointermove', e => {
+        const rect = stage.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        stage.style.setProperty('--rx', `${(-ny * 6).toFixed(2)}deg`);
+        stage.style.setProperty('--ry', `${(nx * 8).toFixed(2)}deg`);
+      });
+      stage.addEventListener('pointerleave', () => {
+        stage.style.setProperty('--rx', '0deg');
+        stage.style.setProperty('--ry', '0deg');
+      });
+    }
+  }
+
+  /* ------------------------------------------------ experience filter tabs */
+  const filterBtns = [...document.querySelectorAll('.filter-btn[data-filter]')];
+  const xpCards = [...document.querySelectorAll('#xp-grid .xp-card[data-cats]')];
+  if (filterBtns.length && xpCards.length) {
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const filter = btn.dataset.filter;
+        filterBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        xpCards.forEach(card => {
+          const cats = (card.dataset.cats || '').split(/\s+/);
+          const match = filter === 'all' || cats.includes(filter);
+          card.hidden = !match;
+          if (match) card.classList.add('in');
+        });
+      });
+    });
   }
 
   /* ------------------------------------------------- rubber-band overscroll */
