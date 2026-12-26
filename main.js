@@ -180,31 +180,61 @@
     counters.forEach(el => countIO.observe(el));
   }
 
-  /* ------------------------------------------------------- skin showcase */
+  /* --------------------------------------------------- 3D skin showcase */
   const stage = document.getElementById('skin-stage');
+  const canvas = document.getElementById('skin-canvas');
   const poseBadge = document.getElementById('pose-badge');
-  if (stage) {
-    const poses = ['FRONT', 'BACK', 'ANGLE'];
-    let poseIdx = 0;
-    stage.addEventListener('click', () => {
-      poseIdx = (poseIdx + 1) % poses.length;
-      stage.dataset.pose = String(poseIdx);
-      if (poseBadge) poseBadge.textContent = poses[poseIdx];
-    });
+  if (stage && canvas && window.skinview3d) {
+    try {
+      const wrap = canvas.parentElement;
+      const viewer = new window.skinview3d.SkinViewer({
+        canvas,
+        width: wrap.clientWidth || 320,
+        height: wrap.clientHeight || 320,
+        skin: 'https://mc-heads.net/skin/kerosene56'
+      });
+      viewer.fov = 40;
+      viewer.zoom = 0.88;
+      viewer.playerObject.rotation.y = 0.35;
+      viewer.controls.enableRotate = true;
+      viewer.controls.enableZoom = false;
+      viewer.controls.enablePan = false;
+      viewer.controls.enableDamping = true;
+      viewer.controls.dampingFactor = 0.08;
 
-    if (!reduceMotion && matchMedia('(pointer: fine)').matches) {
-      stage.addEventListener('pointermove', e => {
-        const rect = stage.getBoundingClientRect();
-        const nx = (e.clientX - rect.left) / rect.width - 0.5;
-        const ny = (e.clientY - rect.top) / rect.height - 0.5;
-        stage.style.setProperty('--rx', `${(-ny * 6).toFixed(2)}deg`);
-        stage.style.setProperty('--ry', `${(nx * 8).toFixed(2)}deg`);
-      });
-      stage.addEventListener('pointerleave', () => {
-        stage.style.setProperty('--rx', '0deg');
-        stage.style.setProperty('--ry', '0deg');
-      });
+      const modes = [
+        { label: 'IDLE', make: () => new window.skinview3d.IdleAnimation() },
+        { label: 'WALK', make: () => new window.skinview3d.WalkingAnimation() },
+        { label: 'STATIC', make: () => null }
+      ];
+      let modeIdx = reduceMotion ? 2 : 0;
+      const applyMode = () => {
+        viewer.animation = modes[modeIdx].make();
+        if (poseBadge) poseBadge.textContent = modes[modeIdx].label;
+      };
+      applyMode();
+
+      if (poseBadge) {
+        poseBadge.addEventListener('click', () => {
+          modeIdx = (modeIdx + 1) % modes.length;
+          applyMode();
+        });
+      }
+
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(() => {
+          if (wrap.clientWidth && wrap.clientHeight) {
+            viewer.setSize(wrap.clientWidth, wrap.clientHeight);
+          }
+        }).observe(wrap);
+      }
+
+      stage.classList.add('is-3d');
+    } catch {
+      canvas.hidden = true;
     }
+  } else if (canvas) {
+    canvas.hidden = true;
   }
 
   /* ------------------------------------------------ experience filter tabs */

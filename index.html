@@ -21,7 +21,7 @@
 <link rel="icon" href="./img/head-flat.png" />
 <link rel="preload" href="./fonts/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin />
 <link rel="preload" href="./fonts/Silkscreen-Bold.ttf" as="font/ttf" crossorigin />
-<link rel="stylesheet" href="./styles.css?v=3" />
+<link rel="stylesheet" href="./styles.css?v=4" />
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -37,7 +37,8 @@
   ]
 }
 </script>
-<script src="./main.js?v=3" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/skinview3d@3.4.1/bundles/skinview3d.bundle.js" defer></script>
+<script src="./main.js?v=4" defer></script>
 </head>
 <body>
 <div class="page-loader" id="page-loader" aria-hidden="true">
@@ -93,19 +94,18 @@
         </div>
       </div>
 
-      <button class="panel stage" id="skin-stage" type="button" data-pose="0" aria-label="Kerosene's Minecraft skin: a pale gray character with silver hair and a black thorned crown. Activate to cycle poses.">
-        <span class="stage-top">
+      <div class="panel stage" id="skin-stage" data-pose="0">
+        <div class="stage-top">
           <span class="nametag">Kerosene</span>
-          <span class="pose-badge" id="pose-badge">FRONT</span>
-        </span>
-        <span class="skin-wrap">
-          <img class="skin-a" src="https://vzge.me/full/512/kerosene56" alt="" width="389" height="1000" onerror="this.onerror=null;this.src='./img/skin-angle-a.png'" />
-          <img class="skin-b" src="https://vzge.me/full/512/kerosene56?y=180" alt="" width="397" height="1000" onerror="this.onerror=null;this.src='./img/skin-angle-b.png'" />
-          <img class="skin-c" src="https://vzge.me/full/512/kerosene56?y=-35" alt="" width="389" height="1000" onerror="this.onerror=null;this.src='./img/skin-standing.png'" />
-        </span>
+          <button class="pose-badge" id="pose-badge" type="button" aria-label="Toggle skin animation">IDLE</button>
+        </div>
+        <div class="skin-wrap">
+          <canvas id="skin-canvas" class="skin-canvas" aria-label="Interactive 3D Minecraft skin of kerosene56. Drag to rotate."></canvas>
+          <img class="skin-fallback" src="https://vzge.me/full/512/kerosene56" alt="Kerosene56 Minecraft skin" width="389" height="1000" onerror="this.onerror=null;this.src='./img/skin-angle-a.png'" />
+        </div>
         <span class="shadow" aria-hidden="true"></span>
-        <span class="turn-hint" aria-hidden="true">hover to turn &middot; tap to cycle pose</span>
-      </button>
+        <span class="turn-hint" aria-hidden="true">drag to rotate &middot; tap badge to animate</span>
+      </div>
     </section>
 
     <section id="experience" aria-labelledby="xp-title">
