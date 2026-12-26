@@ -4,6 +4,32 @@
 
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* ---------------------------------------------------------- page loader */
+  const loader = document.getElementById('page-loader');
+  if (loader) {
+    const hideLoader = () => loader.classList.add('done');
+    if (document.readyState === 'complete') {
+      hideLoader();
+    } else {
+      addEventListener('load', hideLoader, { once: true });
+      setTimeout(hideLoader, 2500);
+    }
+  }
+
+  /* ------------------------------------------------ clean URLs & scroll top */
+  if (location.hash === '#top' && history.replaceState) {
+    history.replaceState(null, '', location.pathname.replace(/\/index\.html$/, '/') + location.search);
+  }
+  document.querySelectorAll('[data-scroll-top]').forEach(el => {
+    el.addEventListener('click', e => {
+      e.preventDefault();
+      scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+      if (location.hash && history.replaceState) {
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+    });
+  });
+
   /* ---------------------------------------------------------------- nav */
   const menuBtn = document.getElementById('menu-btn');
   const header = document.querySelector('header');
@@ -158,7 +184,7 @@
   const stage = document.getElementById('skin-stage');
   const poseBadge = document.getElementById('pose-badge');
   if (stage) {
-    const poses = ['FRONT', 'BACK', 'STAND'];
+    const poses = ['FRONT', 'BACK', 'ANGLE'];
     let poseIdx = 0;
     stage.addEventListener('click', () => {
       poseIdx = (poseIdx + 1) % poses.length;
