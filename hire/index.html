@@ -23,10 +23,10 @@
 <link rel="preload" href="../fonts/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin />
 <link rel="preload" href="../fonts/Silkscreen-Bold.ttf" as="font" type="font/ttf" crossorigin />
 <link rel="preload" href="../fonts/JetBrainsMono-Medium.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="../styles.css?v=12" />
-<script src="../main.js?v=12" defer></script>
-<script src="./config.js?v=12" defer></script>
-<script src="./hire.js?v=12" defer></script>
+<link rel="stylesheet" href="../styles.css?v=13" />
+<script src="../main.js?v=13" defer></script>
+<script src="./config.js?v=13" defer></script>
+<script src="./hire.js?v=13" defer></script>
 </head>
 <body>
 <div class="page-loader" id="page-loader" aria-hidden="true">
@@ -120,6 +120,68 @@
           </ul>
           <button type="button" class="pick-btn" data-pick-service="partnerships">Select Service &rarr;</button>
         </article>
+      </div>
+
+      <div class="panel estimator" id="commission-estimator" aria-labelledby="est-title">
+        <div class="est-head">
+          <div>
+            <h3 class="px" id="est-title" style="font-size:15px">Quick Estimate</h3>
+            <p class="est-sub">Tap what you need for a ballpark price (capped at $15 max &mdash; collabs &amp; trades welcome too).</p>
+          </div>
+          <div class="est-total-box" aria-live="polite">
+            <span class="est-total-label">Estimated Total</span>
+            <strong class="est-total-val mono" id="est-total">$5</strong>
+            <span class="est-eta mono" id="est-eta">~2&ndash;4 days</span>
+          </div>
+        </div>
+
+        <div class="est-group">
+          <span class="field-label" id="est-base-label">1. Pick Base Scope</span>
+          <div class="est-options" role="radiogroup" aria-labelledby="est-base-label">
+            <button type="button" class="est-opt" role="radio" aria-checked="false" data-est-base="collab" data-price="0" data-eta="Flexible" data-svc="partnerships" data-label="Collab / Volunteer">
+              <span><b>Collab / Volunteer</b><small>Events, staff trial, or creator collab</small></span>
+              <strong class="mono">$0</strong>
+            </button>
+            <button type="button" class="est-opt" role="radio" aria-checked="false" data-est-base="quick" data-price="2" data-eta="1–2 days" data-svc="moderation" data-label="Config / Quick Fix">
+              <span><b>Config / Quick Fix</b><small>Small tweaks, perms, or Discord channels</small></span>
+              <strong class="mono">$2</strong>
+            </button>
+            <button type="button" class="est-opt selected" role="radio" aria-checked="true" data-est-base="standard" data-price="5" data-eta="2–4 days" data-svc="server-dev" data-label="Standard Plugin / Setup">
+              <span><b>Standard Plugin / Setup</b><small>Custom Paper feature, PvP/FFA, or mod setup</small></span>
+              <strong class="mono">$5</strong>
+            </button>
+            <button type="button" class="est-opt" role="radio" aria-checked="false" data-est-base="full" data-price="8" data-eta="4–7 days" data-svc="server-dev" data-label="Full System / Event Build">
+              <span><b>Full System / Event Build</b><small>Multi-feature plugin, economy, or full server</small></span>
+              <strong class="mono">$8</strong>
+            </button>
+          </div>
+        </div>
+
+        <div class="est-group">
+          <span class="field-label" id="est-addon-label">2. Optional Add-Ons</span>
+          <div class="est-addons" role="group" aria-labelledby="est-addon-label">
+            <button type="button" class="est-addon" aria-pressed="false" data-est-addon="web" data-price="3" data-label="Custom Web / Tier-List Page">
+              <span>Web / Tier-List Page</span>
+              <strong class="mono">+$3</strong>
+            </button>
+            <button type="button" class="est-addon" aria-pressed="false" data-est-addon="discord" data-price="2" data-label="Discord Bot / Webhook Sync">
+              <span>Discord Bot / Sync</span>
+              <strong class="mono">+$2</strong>
+            </button>
+            <button type="button" class="est-addon" aria-pressed="false" data-est-addon="rush" data-price="2" data-label="Priority Turnaround">
+              <span>Priority Turnaround</span>
+              <strong class="mono">+$2</strong>
+            </button>
+          </div>
+        </div>
+
+        <div class="est-foot">
+          <p class="est-summary mono" id="est-summary">Standard Plugin / Setup &middot; $5</p>
+          <div class="est-actions">
+            <button type="button" class="btn sm ghost" id="est-reset">Reset</button>
+            <button type="button" class="btn sm cyan" id="est-apply">Use Estimate &darr;</button>
+          </div>
+        </div>
       </div>
     </section>
 

@@ -905,6 +905,121 @@
     });
   }
 
+  /* --------------------------------------------------- Quick Commission Estimator (capped at $15) */
+  const estWrap = document.getElementById('commission-estimator');
+  if (estWrap) {
+    const MAX_ESTIMATE = 15;
+    const estBaseBtns = estWrap.querySelectorAll('[data-est-base]');
+    const estAddonBtns = estWrap.querySelectorAll('[data-est-addon]');
+    const estTotalEl = document.getElementById('est-total');
+    const estEtaEl = document.getElementById('est-eta');
+    const estSummaryEl = document.getElementById('est-summary');
+    const estResetBtn = document.getElementById('est-reset');
+    const estApplyBtn = document.getElementById('est-apply');
+
+    function getSelectedBase() {
+      return estWrap.querySelector('[data-est-base].selected') || estBaseBtns[2] || estBaseBtns[0];
+    }
+
+    function computeEstimate() {
+      const baseBtn = getSelectedBase();
+      const basePrice = parseInt(baseBtn?.dataset.price || '0', 10) || 0;
+      const baseLabel = baseBtn?.dataset.label || 'Standard Plugin / Setup';
+      const baseSvc = baseBtn?.dataset.svc || 'server-dev';
+      let eta = baseBtn?.dataset.eta || 'Flexible';
+
+      const pickedAddons = [];
+      let addonsSum = 0;
+      estAddonBtns.forEach(btn => {
+        if (btn.getAttribute('aria-pressed') === 'true') {
+          const p = parseInt(btn.dataset.price || '0', 10) || 0;
+          addonsSum += p;
+          pickedAddons.push(btn.dataset.label || btn.textContent.trim());
+          if (btn.dataset.estAddon === 'rush') {
+            eta = 'Priority (1–2 days)';
+          }
+        }
+      });
+
+      const total = Math.min(MAX_ESTIMATE, basePrice + addonsSum);
+      const parts = [baseLabel, ...pickedAddons];
+      const summary = `${parts.join(' + ')} · ${total === 0 ? 'Free / Collab' : `$${total}`}`;
+
+      if (estTotalEl) estTotalEl.textContent = total === 0 ? '$0' : `$${total}`;
+      if (estEtaEl) estEtaEl.textContent = eta;
+      if (estSummaryEl) estSummaryEl.textContent = summary;
+
+      return { total, eta, baseSvc, parts, summary };
+    }
+
+    estBaseBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        estBaseBtns.forEach(b => {
+          const active = b === btn;
+          b.classList.toggle('selected', active);
+          b.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
+        computeEstimate();
+      });
+    });
+
+    estAddonBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const next = btn.getAttribute('aria-pressed') !== 'true';
+        btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+        computeEstimate();
+      });
+    });
+
+    if (estResetBtn) {
+      estResetBtn.addEventListener('click', () => {
+        estBaseBtns.forEach(b => {
+          const active = b.dataset.estBase === 'standard';
+          b.classList.toggle('selected', active);
+          b.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
+        estAddonBtns.forEach(b => b.setAttribute('aria-pressed', 'false'));
+        computeEstimate();
+      });
+    }
+
+    if (estApplyBtn) {
+      estApplyBtn.addEventListener('click', () => {
+        const est = computeEstimate();
+        selectService(est.baseSvc, false);
+        switchTab('new');
+
+        const budgetInput = document.getElementById('f-budget');
+        if (budgetInput) {
+          budgetInput.value = est.total === 0 ? '$0 (Collab / Volunteer)' : `~$${est.total} (${est.parts.join(' + ')})`.slice(0, 64);
+        }
+
+        const detailsInput = document.getElementById('f-details');
+        if (detailsInput) {
+          const tagLine = `Estimated scope: ${est.parts.join(' + ')} (~$${est.total}, ${est.eta})`;
+          const existing = detailsInput.value.trim();
+          if (!existing) {
+            detailsInput.value = `${tagLine}\n\nDetails: `;
+          } else if (/^Estimated scope:/i.test(existing)) {
+            detailsInput.value = existing.replace(/^Estimated scope:[^\n]*/i, tagLine);
+          } else {
+            detailsInput.value = `${tagLine}\n\n${existing}`;
+          }
+          const cc = document.getElementById('char-count');
+          if (cc) cc.textContent = String(detailsInput.value.length);
+        }
+
+        const hub = document.getElementById('ticket-hub');
+        if (hub) hub.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (typeof window.showToast === 'function') {
+          window.showToast(`Applied ~$${est.total} estimate to ticket form`, 'Estimate Ready');
+        }
+      });
+    }
+
+    computeEstimate();
+  }
+
   /* --------------------------------------------------- Initial Boot */
   (async function init() {
     renderSavedTicketsBar();
