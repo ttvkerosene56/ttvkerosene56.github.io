@@ -1661,6 +1661,15 @@ export default {
             adminEnabled: Boolean(env.ADMIN_KEY),
           }, 200, cors);
         }
+        if (/^\d{15,22}$/.test(String(env.DISCORD_CHANNEL_ID || '').trim())) {
+          return jsonResponse({
+            ok: true,
+            service: 'kerosene56-hire-relay',
+            configured: true,
+            channelName: cachedTicketChannel?.name || 'hiring-tickets',
+            adminEnabled: Boolean(env.ADMIN_KEY),
+          }, 200, cors);
+        }
         try {
           const ch = await resolveTicketChannel(env, { createIfMissing: true });
           return jsonResponse({
