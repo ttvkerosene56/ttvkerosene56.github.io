@@ -262,13 +262,102 @@ function parseThreadHeadline(threadName) {
   };
 }
 
+let cachedTicketChannel = null;
+let cachedTicketChannelAt = 0;
+
 /**
- * Ensures the requested thread actually belongs to DISCORD_CHANNEL_ID
+ * Resolves the target Discord hiring channel:
+ * - Uses DISCORD_CHANNEL_ID directly when set to a numeric channel ID.
+ * - When DISCORD_CHANNEL_ID is 'AUTO' or omitted, discovers #hiring-tickets
+ *   in the bot's server (or creates a private #hiring-tickets channel locked
+ *   to @everyone=deny, owner+bot=allow).
+ */
+async function resolveTicketChannel(env, { createIfMissing = true } = {}) {
+  const rawId = String(env.DISCORD_CHANNEL_ID || '').trim();
+  if (/^\d{15,22}$/.test(rawId)) {
+    return await discordFetch(env, `/channels/${rawId}`);
+  }
+
+  const now = Date.now();
+  if (cachedTicketChannel && now - cachedTicketChannelAt < 60_000) {
+    return cachedTicketChannel;
+  }
+
+  const guilds = await discordFetch(env, '/users/@me/guilds');
+  if (!Array.isArray(guilds) || guilds.length === 0) {
+    const err = new Error('Kerosene Helper Bot has not been added to your Discord server yet.');
+    err.status = 503;
+    err.code = 'BOT_NOT_IN_GUILD';
+    throw err;
+  }
+
+  let targetGuild = guilds[0];
+  const ownerId = String(env.DISCORD_OWNER_ID || '').trim();
+  if (guilds.length > 1 && /^\d{15,22}$/.test(ownerId)) {
+    for (const g of guilds) {
+      const hasOwner = await discordFetch(env, `/guilds/${g.id}/members/${ownerId}`)
+        .then(() => true)
+        .catch(() => false);
+      if (hasOwner) {
+        targetGuild = g;
+        break;
+      }
+    }
+  }
+
+  const channels = await discordFetch(env, `/guilds/${targetGuild.id}/channels`);
+  const existing = (channels || []).find(c =>
+    (c.type === 15 || c.type === 16 || c.type === 0 || c.type === 5) &&
+    (c.name === 'hiring-tickets' || c.name === 'hire-tickets')
+  );
+  if (existing) {
+    cachedTicketChannel = existing;
+    cachedTicketChannelAt = now;
+    return existing;
+  }
+
+  if (!createIfMissing) {
+    const err = new Error('Channel #hiring-tickets not found yet.');
+    err.status = 503;
+    throw err;
+  }
+
+  const botMe = await discordFetch(env, '/users/@me');
+  const allowBits = String(
+    1024n | 2048n | 16384n | 65536n | (1n << 34n) | (1n << 35n) | (1n << 36n) | (1n << 38n)
+  );
+  const overwrites = [
+    { id: targetGuild.id, type: 0, allow: '0', deny: '1024' }, // Hide from @everyone
+    { id: botMe.id, type: 1, allow: allowBits, deny: '0' },
+  ];
+  if (/^\d{15,22}$/.test(ownerId)) {
+    overwrites.push({ id: ownerId, type: 1, allow: allowBits, deny: '0' });
+  }
+
+  const created = await discordFetch(env, `/guilds/${targetGuild.id}/channels`, {
+    method: 'POST',
+    body: {
+      name: 'hiring-tickets',
+      type: 0,
+      topic: 'Live hiring tickets from Kerosene56 portfolio (/hire/). Reply in threads to chat live on the site, or use !accept, !decline, !close, // private note.',
+      permission_overwrites: overwrites,
+    },
+  });
+  cachedTicketChannel = created;
+  cachedTicketChannelAt = now;
+  return created;
+}
+
+/**
+ * Ensures the requested thread actually belongs to the resolved hiring tickets channel
  * so no token can ever read or post outside the designated tickets channel.
  */
 async function fetchVerifiedThread(env, threadId) {
-  const thread = await discordFetch(env, `/channels/${threadId}`);
-  if (!thread || String(thread.parent_id) !== String(env.DISCORD_CHANNEL_ID)) {
+  const [parent, thread] = await Promise.all([
+    resolveTicketChannel(env),
+    discordFetch(env, `/channels/${threadId}`),
+  ]);
+  if (!thread || String(thread.parent_id) !== String(parent.id)) {
     const err = new Error('Ticket not found');
     err.status = 404;
     throw err;
@@ -570,8 +659,8 @@ async function handleCreateTicket(request, env, cors) {
   const code = randomCode();
   const threadName = buildThreadName('OPEN', code, serviceLabel, name);
 
-  // Inspect target channel so both Forum (15/16) and Text (0/5) channels work seamlessly
-  const parentChannel = await discordFetch(env, `/channels/${env.DISCORD_CHANNEL_ID}`);
+  // Inspect or auto-create target channel so Forum (15/16) and Text (0/5) channels work seamlessly
+  const parentChannel = await resolveTicketChannel(env);
   const isForum = parentChannel.type === 15 || parentChannel.type === 16;
 
   const ownerMention = env.DISCORD_OWNER_ID && /^\d{15,22}$/.test(env.DISCORD_OWNER_ID.trim())
@@ -598,7 +687,7 @@ async function handleCreateTicket(request, env, cors) {
       details,
       ticketUrl: '',
     });
-    thread = await discordFetch(env, `/channels/${env.DISCORD_CHANNEL_ID}/threads`, {
+    thread = await discordFetch(env, `/channels/${parentChannel.id}/threads`, {
       method: 'POST',
       body: {
         name: threadName,
@@ -613,7 +702,7 @@ async function handleCreateTicket(request, env, cors) {
     starterMessageId = thread.message?.id || thread.id;
   } else {
     // Text channel: create thread first so we already know thread.id + signed web link!
-    thread = await discordFetch(env, `/channels/${env.DISCORD_CHANNEL_ID}/threads`, {
+    thread = await discordFetch(env, `/channels/${parentChannel.id}/threads`, {
       method: 'POST',
       body: {
         name: threadName,
@@ -789,19 +878,19 @@ async function handleAdminListTickets(request, env, cors) {
     return jsonResponse({ error: 'Unauthorized. Check your Admin Key.' }, 401, cors);
   }
 
-  const parent = await discordFetch(env, `/channels/${env.DISCORD_CHANNEL_ID}`);
+  const parent = await resolveTicketChannel(env);
   const guildId = parent.guild_id;
 
   const [activeData, archivedData] = await Promise.all([
     guildId
       ? discordFetch(env, `/guilds/${guildId}/threads/active`).catch(() => ({ threads: [] }))
       : Promise.resolve({ threads: [] }),
-    discordFetch(env, `/channels/${env.DISCORD_CHANNEL_ID}/threads/archived/public?limit=50`).catch(() => ({ threads: [] })),
+    discordFetch(env, `/channels/${parent.id}/threads/archived/public?limit=50`).catch(() => ({ threads: [] })),
   ]);
 
   const byId = new Map();
   for (const t of [...(activeData.threads || []), ...(archivedData.threads || [])]) {
-    if (String(t.parent_id) === String(env.DISCORD_CHANNEL_ID)) {
+    if (String(t.parent_id) === String(parent.id)) {
       byId.set(t.id, t);
     }
   }
@@ -1081,22 +1170,44 @@ export default {
 
     try {
       if (request.method === 'GET' && (path === '/' || path === '/api/health')) {
-        const configured = Boolean(env.DISCORD_BOT_TOKEN && env.DISCORD_CHANNEL_ID && env.TICKET_SECRET);
-        return jsonResponse({
-          ok: true,
-          service: 'kerosene56-hire-relay',
-          configured,
-          adminEnabled: Boolean(env.ADMIN_KEY),
-        }, 200, cors);
+        const hasSecrets = Boolean(env.DISCORD_BOT_TOKEN && env.TICKET_SECRET);
+        if (!hasSecrets) {
+          return jsonResponse({
+            ok: true,
+            service: 'kerosene56-hire-relay',
+            configured: false,
+            reason: 'missing_secrets',
+            adminEnabled: Boolean(env.ADMIN_KEY),
+          }, 200, cors);
+        }
+        try {
+          const ch = await resolveTicketChannel(env, { createIfMissing: true });
+          return jsonResponse({
+            ok: true,
+            service: 'kerosene56-hire-relay',
+            configured: true,
+            channelName: ch.name || 'hiring-tickets',
+            adminEnabled: Boolean(env.ADMIN_KEY),
+          }, 200, cors);
+        } catch (e) {
+          return jsonResponse({
+            ok: true,
+            service: 'kerosene56-hire-relay',
+            configured: false,
+            reason: e.code || 'channel_unavailable',
+            detail: e.message,
+            adminEnabled: Boolean(env.ADMIN_KEY),
+          }, 200, cors);
+        }
       }
 
       if (path === '/api/discord/interactions' && request.method === 'POST') {
         return await handleDiscordInteraction(request, env, ctx);
       }
 
-      if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_CHANNEL_ID || !env.TICKET_SECRET) {
+      if (!env.DISCORD_BOT_TOKEN || !env.TICKET_SECRET) {
         return jsonResponse({
-          error: 'Worker secrets (DISCORD_BOT_TOKEN, DISCORD_CHANNEL_ID, TICKET_SECRET) are not configured yet.',
+          error: 'Worker secrets (DISCORD_BOT_TOKEN, TICKET_SECRET) are not configured yet.',
         }, 503, cors);
       }
 
