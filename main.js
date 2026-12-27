@@ -354,4 +354,42 @@
       }, { passive: false });
     }
   }
+
+  /* ==========================================================================
+     Twitch Live Status Banner (landing page)
+     ========================================================================== */
+  const liveBanner = document.getElementById('twitch-live-banner');
+  const liveTitleEl = document.getElementById('twitch-live-title');
+  if (liveBanner && liveTitleEl) {
+    const LIVE_ENDPOINT = 'https://kerosene56-hire-relay.kerosene56.workers.dev/api/twitch/live';
+    const topLiveLink = document.querySelector('.topbar .live');
+
+    async function refreshTwitchLive() {
+      try {
+        const res = await fetch(LIVE_ENDPOINT, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.live) {
+          liveBanner.href = data.url || 'https://twitch.tv/ttvkerosene56';
+          liveTitleEl.textContent = data.title || 'Live on Twitch';
+          liveBanner.hidden = false;
+          if (topLiveLink) {
+            topLiveLink.innerHTML = '<i aria-hidden="true"></i>LIVE';
+            topLiveLink.setAttribute('aria-label', 'Watch Kerosene56 live on Twitch');
+          }
+        } else {
+          liveBanner.hidden = true;
+          if (topLiveLink) {
+            topLiveLink.innerHTML = '<i aria-hidden="true"></i>Twitch';
+            topLiveLink.removeAttribute('aria-label');
+          }
+        }
+      } catch {
+        // Keep hidden silently if offline or network blocked
+      }
+    }
+
+    refreshTwitchLive();
+    setInterval(refreshTwitchLive, 90000);
+  }
 })();

@@ -1033,6 +1033,62 @@ async function handleAdminUpdateStatus(request, env, cors, threadId) {
 }
 
 /* ============================================================================
+   Twitch Live Status Endpoint (GET /api/twitch/live)
+   ============================================================================ */
+
+async function handleTwitchLive(env, cors) {
+  const login = (env.TWITCH_LOGIN || 'ttvkerosene56').trim().toLowerCase();
+  try {
+    const res = await fetch('https://gql.twitch.tv/gql', {
+      method: 'POST',
+      headers: {
+        'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        query: 'query ($login: String!) { user(login: $login) { login displayName stream { id title viewersCount createdAt game { name } } } }',
+        variables: { login },
+      }),
+    });
+    if (!res.ok) {
+      return jsonResponse({ ok: false, live: false, channel: login }, 200, cors);
+    }
+    const payload = await res.json();
+    const user = payload?.data?.user;
+    const stream = user?.stream || null;
+    const body = stream
+      ? {
+          ok: true,
+          live: true,
+          channel: user.login || login,
+          displayName: user.displayName || login,
+          url: `https://twitch.tv/${encodeURIComponent(user.login || login)}`,
+          title: stream.title || 'Live on Twitch',
+          game: stream.game?.name || '',
+          viewers: typeof stream.viewersCount === 'number' ? stream.viewersCount : 0,
+          startedAt: stream.createdAt || null,
+        }
+      : {
+          ok: true,
+          live: false,
+          channel: user?.login || login,
+          displayName: user?.displayName || login,
+          url: `https://twitch.tv/${encodeURIComponent(user?.login || login)}`,
+        };
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'public, max-age=45',
+        ...cors,
+      },
+    });
+  } catch {
+    return jsonResponse({ ok: false, live: false, channel: login }, 200, cors);
+  }
+}
+
+/* ============================================================================
    Optional Discord Slash Commands (/ticket accept | decline | close | reopen)
    ============================================================================ */
 
@@ -1204,6 +1260,10 @@ export default {
             adminEnabled: Boolean(env.ADMIN_KEY),
           }, 200, cors);
         }
+      }
+
+      if (path === '/api/twitch/live' && request.method === 'GET') {
+        return await handleTwitchLive(env, cors);
       }
 
       if (path === '/api/discord/interactions' && request.method === 'POST') {
