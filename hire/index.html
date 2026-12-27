@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="../styles.css?v=8" />
 <script src="../main.js?v=8" defer></script>
 <script src="./config.js?v=8" defer></script>
-<script src="./hire.js?v=8" defer></script>
+<script src="./hire.js?v=9" defer></script>
 </head>
 <body>
 <div class="page-loader" id="page-loader" aria-hidden="true">
@@ -194,13 +194,8 @@
             </div>
 
             <div class="field">
-              <label for="f-budget">Budget / Compensation</label>
-              <select class="select" id="f-budget" name="budget">
-                <option value="$2">$2</option>
-                <option value="$5">$5</option>
-                <option value="$8">$8</option>
-                <option value="Custom / Let's Discuss">Custom / Let&apos;s Discuss</option>
-              </select>
+              <label for="f-budget">Budget / Compensation <small>Optional</small></label>
+              <input class="input" type="text" id="f-budget" name="budget" maxlength="64" placeholder="e.g. $5, free/volunteer, or negotiable" />
             </div>
 
             <div class="field span-2">

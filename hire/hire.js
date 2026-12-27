@@ -393,7 +393,7 @@
         name: document.getElementById('f-name')?.value.trim() || '',
         contact: document.getElementById('f-contact')?.value.trim() || '',
         project: document.getElementById('f-project')?.value.trim() || '',
-        budget: document.getElementById('f-budget')?.value || '',
+        budget: document.getElementById('f-budget')?.value.trim() || 'Open / Discuss',
         timeline: document.getElementById('f-timeline')?.value || '',
         details: detailsInput?.value.trim() || '',
         website_url: document.getElementById('f-website')?.value || '',
