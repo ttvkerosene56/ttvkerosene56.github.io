@@ -132,7 +132,7 @@ async function handleBangCommand(msg) {
   // the thread title emoji, starter embed status, and lock state without duplicates.
   try {
     const res = await fetch(`${RELAY_URL}/api/tickets/${encodeURIComponent(msg.channel_id)}`, {
-      headers: { 'X-Admin-Key': ADMIN_KEY },
+      headers: { Authorization: `Bearer ${ADMIN_KEY}` },
     });
     if (res.status === 404) {
       // Not a #hiring-tickets thread — ignore silently
