@@ -3,23 +3,30 @@
   'use strict';
 
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const coarsePointer = matchMedia('(pointer: coarse)').matches;
 
   /* --------------------------------------------------- start at top on reload */
-  // Browsers normally restore the old scroll position on refresh. Turn that off
-  // so a refreshed page opens at the top (section links like #about still work).
+  // Prevent mid-scroll mobile jumps: only reset scroll synchronously before the
+  // user interacts, never on late window.load image callbacks.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   if (!location.hash) {
+    let userInteracted = false;
+    const markInteracted = () => { userInteracted = true; };
+    addEventListener('touchstart', markInteracted, { passive: true, once: true });
+    addEventListener('wheel', markInteracted, { passive: true, once: true });
+    addEventListener('keydown', markInteracted, { passive: true, once: true });
+
     const jumpTop = () => {
+      if (userInteracted) return;
       const root = document.documentElement;
       const prev = root.style.scrollBehavior;
-      root.style.scrollBehavior = 'auto'; // skip the CSS smooth-scroll animation
+      root.style.scrollBehavior = 'auto';
       scrollTo(0, 0);
       root.style.scrollBehavior = prev;
     };
     jumpTop();
-    if (document.readyState !== 'complete') {
+    if (document.readyState === 'loading') {
       addEventListener('DOMContentLoaded', jumpTop, { once: true });
-      addEventListener('load', jumpTop, { once: true });
     }
   }
 
@@ -27,11 +34,27 @@
   const loader = document.getElementById('page-loader');
   if (loader) {
     const hideLoader = () => loader.classList.add('done');
-    if (document.readyState === 'complete') {
-      hideLoader();
+    if (document.readyState !== 'loading') {
+      if (document.fonts && document.fonts.ready) {
+        Promise.race([
+          document.fonts.ready,
+          new Promise(r => setTimeout(r, 450)),
+        ]).then(hideLoader);
+      } else {
+        hideLoader();
+      }
     } else {
-      addEventListener('load', hideLoader, { once: true });
-      setTimeout(hideLoader, 2500);
+      addEventListener('DOMContentLoaded', () => {
+        if (document.fonts && document.fonts.ready) {
+          Promise.race([
+            document.fonts.ready,
+            new Promise(r => setTimeout(r, 450)),
+          ]).then(hideLoader);
+        } else {
+          hideLoader();
+        }
+      }, { once: true });
+      setTimeout(hideLoader, 900);
     }
   }
 
@@ -74,7 +97,7 @@
       const star = document.createElement('i');
       const x = ((i * 37 + 13) % 97) + 1;
       const y = ((i * 53 + 7) % 92) + 2;
-      const dur = 3.2 + (i % 5) * 0.9;
+      const dur = 3.6 + (i % 5) * 0.9;
       const delay = -((i * 0.7) % 4);
       star.style.left = `${x}%`;
       star.style.top = `${y}%`;
@@ -170,7 +193,7 @@
           io.unobserve(en.target);
         }
       });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
     revealTargets.forEach(el => {
       el.classList.add('reveal');
       io.observe(el);
@@ -213,7 +236,7 @@
         canvas,
         width: wrap.clientWidth || 320,
         height: wrap.clientHeight || 320,
-        skin: 'https://mc-heads.net/skin/kerosene56'
+        skin: 'https://mc-heads.net/skin/kerosene56',
       });
       viewer.fov = 40;
       viewer.zoom = 0.88;
@@ -227,7 +250,7 @@
       const modes = [
         { label: 'IDLE', make: () => new window.skinview3d.IdleAnimation() },
         { label: 'WALK', make: () => new window.skinview3d.WalkingAnimation() },
-        { label: 'STATIC', make: () => null }
+        { label: 'STATIC', make: () => null },
       ];
       let modeIdx = reduceMotion ? 2 : 0;
       const applyMode = () => {
@@ -277,13 +300,13 @@
     });
   }
 
-  /* ------------------------------------------------- rubber-band overscroll */
-  // Past the top or bottom, the page stretches with increasing resistance
-  // and springs back instead of stopping dead.
-  if (!reduceMotion) {
+  /* ----------------------------------------- desktop wheel overscroll only */
+  // Disabled on touch/phone pointers so mobile scrolling stays locked and
+  // never jumps or fights native touch momentum.
+  if (!reduceMotion && !coarsePointer) {
     const el = document.getElementById('elastic');
     if (el) {
-      const LIMIT = 160;
+      const LIMIT = 120;
       let offset = 0, velocity = 0, releasing = false, idleTimer, raf;
 
       const atTop = () => scrollY <= 1;
@@ -292,7 +315,7 @@
 
       function pull(delta) {
         const resistance = 1 - Math.min(Math.abs(offset) / LIMIT, 1);
-        offset = Math.max(-LIMIT, Math.min(LIMIT, offset - delta * 0.45 * resistance * resistance));
+        offset = Math.max(-LIMIT, Math.min(LIMIT, offset - delta * 0.38 * resistance * resistance));
         cancelAnimationFrame(raf);
         releasing = false;
         render();
@@ -302,7 +325,7 @@
         releasing = true;
         velocity = 0;
         const step = () => {
-          velocity = (velocity - offset * 0.12) * 0.72;
+          velocity = (velocity - offset * 0.14) * 0.72;
           offset += velocity;
           if (Math.abs(offset) < 0.3 && Math.abs(velocity) < 0.3) {
             offset = 0;
@@ -315,37 +338,6 @@
         };
         raf = requestAnimationFrame(step);
       }
-
-      // When scrolling slams into the top or bottom, overshoot slightly and
-      // spring back so the edge feels resistant, not abrupt.
-      let lastY = scrollY, lastT = performance.now(), scrollV = 0;
-      addEventListener('scroll', () => {
-        const now = performance.now(), dt = Math.max(now - lastT, 1);
-        scrollV = (scrollY - lastY) / dt;
-        lastY = scrollY;
-        lastT = now;
-        if (offset !== 0 || releasing) return;
-        const hitBottom = scrollV > 0.4 && atBottom();
-        const hitTop = scrollV < -0.4 && atTop();
-        if (hitBottom || hitTop) {
-          const kick = Math.min(Math.abs(scrollV) * 22, 70);
-          offset = hitBottom ? -kick : kick;
-          render();
-          release();
-        }
-      }, { passive: true });
-
-      addEventListener('keydown', e => {
-        const down = ['ArrowDown', 'PageDown', 'End', ' '].includes(e.key) && !e.shiftKey;
-        const up = ['ArrowUp', 'PageUp', 'Home'].includes(e.key) || (e.key === ' ' && e.shiftKey);
-        if (e.target.closest('input,textarea,select,button,[data-scrollable]')) return;
-        if ((down && atBottom()) || (up && atTop())) {
-          e.preventDefault();
-          pull(down ? 60 : -60);
-          clearTimeout(idleTimer);
-          idleTimer = setTimeout(release, 120);
-        }
-      });
 
       const shouldStretch = d => (d > 0 && atBottom()) || (d < 0 && atTop());
       addEventListener('wheel', e => {

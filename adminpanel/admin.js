@@ -41,6 +41,8 @@
   const adminLoginForm = document.getElementById('admin-login-form');
   const adminRelayInput = document.getElementById('admin-relay-url');
   const adminKeyInput = document.getElementById('admin-key-input');
+  const errAdminRelay = document.getElementById('err-admin-relay');
+  const errAdminKey = document.getElementById('err-admin-key');
   const adminConnectBtn = document.getElementById('admin-connect-btn');
   const adminWorkspace = document.getElementById('admin-workspace');
   const adminChannelBadge = document.getElementById('admin-channel-badge');
@@ -62,6 +64,7 @@
   const adminChatLog = document.getElementById('admin-chat-log');
   const adminReplyForm = document.getElementById('admin-reply-form');
   const adminReplyInput = document.getElementById('admin-reply-input');
+  const errAdminReply = document.getElementById('err-admin-reply');
   const adminSendBtn = document.getElementById('admin-send-btn');
   const adminCopyClientLink = document.getElementById('admin-copy-client-link');
 
@@ -92,10 +95,33 @@
       adminAlert.textContent = '';
       return;
     }
+    const prefix = kind === 'err' ? 'Error: ' : kind === 'warn' ? 'Notice: ' : '';
+    const text = prefix && !msg.startsWith(prefix) && !msg.startsWith('Error:') ? `${prefix}${msg}` : msg;
     adminAlert.className = `alert-box ${kind}`;
-    adminAlert.textContent = msg;
+    adminAlert.textContent = text;
     adminAlert.hidden = false;
   }
+
+  function setFieldError(inputEl, errEl, message) {
+    if (!inputEl || !errEl) return;
+    if (!message) {
+      inputEl.removeAttribute('aria-invalid');
+      errEl.hidden = true;
+      errEl.textContent = '';
+      return;
+    }
+    inputEl.setAttribute('aria-invalid', 'true');
+    errEl.textContent = message.startsWith('Error:') ? message : `Error: ${message}`;
+    errEl.hidden = false;
+  }
+
+  [
+    [adminRelayInput, errAdminRelay],
+    [adminKeyInput, errAdminKey],
+    [adminReplyInput, errAdminReply],
+  ].forEach(([inp, err]) => {
+    if (inp && err) inp.addEventListener('input', () => setFieldError(inp, err, ''));
+  });
 
   function formatTime(iso) {
     if (!iso) return '';
@@ -124,7 +150,7 @@
       body: options.body ? JSON.stringify(options.body) : undefined,
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `Relay HTTP ${res.status}`);
+    if (!res.ok) throw new Error(data.error || `Relay returned HTTP ${res.status}.`);
     return data;
   }
 
@@ -141,7 +167,7 @@
       const online = Boolean(data.ok && data.configured);
       if (relayPill && relayText) {
         relayPill.dataset.state = online ? 'online' : 'direct';
-        relayText.textContent = online ? 'Discord Live Relay Online' : 'Relay Needs Discord Secrets';
+        relayText.textContent = online ? 'Discord Live Relay Online' : 'Relay Needs Discord Setup';
       }
     } catch {
       if (relayPill && relayText) {
@@ -253,8 +279,8 @@
 
     if (!filtered.length) {
       const empty = document.createElement('p');
-      empty.style.cssText = 'color:var(--muted);font-size:13px;padding:12px 4px';
-      empty.textContent = 'No tickets in this filter yet.';
+      empty.style.cssText = 'color:var(--muted);font-size:13px;font-weight:500;padding:12px 4px';
+      empty.textContent = 'No tickets match this filter yet.';
       adminInboxList.appendChild(empty);
       return;
     }
@@ -337,7 +363,7 @@
 
       if (aCode) aCode.textContent = `#${t.code}`;
       if (aStatus) {
-        aStatus.textContent = t.status;
+        aStatus.textContent = `Status: ${t.status}`;
         aStatus.dataset.status = t.status;
       }
       if (aService) aService.textContent = t.service;
@@ -368,10 +394,23 @@
     adminLoginForm.addEventListener('submit', async e => {
       e.preventDefault();
       showAlert('');
+      setFieldError(adminRelayInput, errAdminRelay, '');
+      setFieldError(adminKeyInput, errAdminKey, '');
+
       const enteredUrl = normalizeBaseUrl(adminRelayInput?.value || '');
       const enteredKey = (adminKeyInput?.value || '').trim();
-      if (!enteredUrl || !enteredKey) {
-        showAlert('Enter both your Cloudflare Worker URL and ADMIN_KEY.');
+      let invalid = null;
+      if (!enteredUrl) {
+        setFieldError(adminRelayInput, errAdminRelay, 'Enter your Cloudflare Worker Relay URL.');
+        invalid = adminRelayInput;
+      }
+      if (!enteredKey) {
+        setFieldError(adminKeyInput, errAdminKey, 'Enter your ADMIN_KEY password.');
+        invalid = invalid || adminKeyInput;
+      }
+      if (invalid) {
+        showAlert('Please fill in the required sign-in fields below.');
+        invalid.focus();
         return;
       }
 
@@ -403,7 +442,7 @@
         toast('Connected to Discord ticket inbox!', 'Admin Unlocked');
       } catch (err) {
         relayUrl = prevRelay;
-        showAlert(err.message || 'Could not authenticate with Worker.');
+        showAlert(err.message || 'Could not sign in. Check your Worker URL and Admin Key.');
       } finally {
         adminConnectBtn.disabled = false;
       }
@@ -465,8 +504,14 @@
 
   if (adminReplyForm && adminReplyInput) {
     const sendAdminMessage = async () => {
+      setFieldError(adminReplyInput, errAdminReply, '');
       const text = adminReplyInput.value.trim();
-      if (!text || !adminSelectedId || !adminKey) return;
+      if (!text) {
+        setFieldError(adminReplyInput, errAdminReply, 'Type a reply message before pressing Send Reply.');
+        adminReplyInput.focus();
+        return;
+      }
+      if (!adminSelectedId || !adminKey) return;
       adminSendBtn.disabled = true;
       try {
         await apiFetch(`/api/admin/tickets/${encodeURIComponent(adminSelectedId)}/reply`, {

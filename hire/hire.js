@@ -71,7 +71,12 @@
   const serviceInput = document.getElementById('f-service');
 
   const hireForm = document.getElementById('hire-form');
+  const nameInput = document.getElementById('f-name');
+  const contactInput = document.getElementById('f-contact');
   const detailsInput = document.getElementById('f-details');
+  const errName = document.getElementById('err-f-name');
+  const errContact = document.getElementById('err-f-contact');
+  const errDetails = document.getElementById('err-f-details');
   const charCount = document.getElementById('char-count');
   const submitTicketBtn = document.getElementById('submit-ticket-btn');
   const formAlert = document.getElementById('form-alert');
@@ -83,6 +88,7 @@
   const savedListEl = document.getElementById('saved-tickets-list');
   const lookupBox = document.getElementById('ticket-lookup-box');
   const lookupInput = document.getElementById('lookup-input');
+  const errLookup = document.getElementById('err-lookup');
   const lookupBtn = document.getElementById('lookup-btn');
   const chatAlert = document.getElementById('chat-alert');
   const activeTicketView = document.getElementById('active-ticket-view');
@@ -96,6 +102,7 @@
   const clientChatLog = document.getElementById('client-chat-log');
   const clientReplyForm = document.getElementById('client-reply-form');
   const clientReplyInput = document.getElementById('client-reply-input');
+  const errClientReply = document.getElementById('err-client-reply');
   const clientSendBtn = document.getElementById('client-send-btn');
   const copyTicketLinkBtn = document.getElementById('copy-ticket-link-btn');
   const toggleLookupBtn = document.getElementById('toggle-lookup-btn');
@@ -129,10 +136,37 @@
       el.textContent = '';
       return;
     }
+    const prefix = kind === 'err' ? 'Error: ' : kind === 'warn' ? 'Notice: ' : '';
+    const text = prefix && !msg.startsWith(prefix) && !msg.startsWith('Error:') ? `${prefix}${msg}` : msg;
     el.className = `alert-box ${kind}`;
-    el.textContent = msg;
+    el.textContent = text;
     el.hidden = false;
   }
+
+  function setFieldError(inputEl, errEl, message) {
+    if (!inputEl || !errEl) return;
+    if (!message) {
+      inputEl.removeAttribute('aria-invalid');
+      errEl.hidden = true;
+      errEl.textContent = '';
+      return;
+    }
+    inputEl.setAttribute('aria-invalid', 'true');
+    errEl.textContent = message.startsWith('Error:') ? message : `Error: ${message}`;
+    errEl.hidden = false;
+  }
+
+  [
+    [nameInput, errName],
+    [contactInput, errContact],
+    [detailsInput, errDetails],
+    [lookupInput, errLookup],
+    [clientReplyInput, errClientReply],
+  ].forEach(([inp, err]) => {
+    if (inp && err) {
+      inp.addEventListener('input', () => setFieldError(inp, err, ''));
+    }
+  });
 
   function formatTime(iso) {
     if (!iso) return '';
@@ -194,7 +228,7 @@
       body: options.body ? JSON.stringify(options.body) : undefined,
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `Relay HTTP ${res.status}`);
+    if (!res.ok) throw new Error(data.error || `Relay returned HTTP ${res.status}.`);
     return data;
   }
 
@@ -212,13 +246,13 @@
       const online = Boolean(data.ok && data.configured);
       if (relayPill && relayText) {
         relayPill.dataset.state = online ? 'online' : 'direct';
-        relayText.textContent = online ? 'Discord Live Relay Online' : 'Relay Needs Discord Secrets';
+        relayText.textContent = online ? 'Discord Live Relay Online' : 'Relay Pending Setup';
       }
       return online;
     } catch {
       if (relayPill && relayText) {
         relayPill.dataset.state = 'direct';
-        relayText.textContent = 'Relay Offline · Direct Brief Mode';
+        relayText.textContent = 'Offline · Direct Brief Mode';
       }
       return false;
     }
@@ -386,12 +420,15 @@
     hireForm.addEventListener('submit', async e => {
       e.preventDefault();
       showAlert(formAlert, '');
+      setFieldError(nameInput, errName, '');
+      setFieldError(contactInput, errContact, '');
+      setFieldError(detailsInput, errDetails, '');
 
       const payload = {
         service: serviceInput?.value || 'server-dev',
         serviceLabel: SERVICE_LABELS[serviceInput?.value || 'server-dev'],
-        name: document.getElementById('f-name')?.value.trim() || '',
-        contact: document.getElementById('f-contact')?.value.trim() || '',
+        name: nameInput?.value.trim() || '',
+        contact: contactInput?.value.trim() || '',
         project: document.getElementById('f-project')?.value.trim() || '',
         budget: document.getElementById('f-budget')?.value.trim() || 'Open / Discuss',
         timeline: document.getElementById('f-timeline')?.value || '',
@@ -399,19 +436,22 @@
         website_url: document.getElementById('f-website')?.value || '',
       };
 
+      let firstInvalid = null;
       if (payload.name.length < 2) {
-        showAlert(formAlert, 'Please enter your name or Minecraft IGN.');
-        document.getElementById('f-name')?.focus();
-        return;
+        setFieldError(nameInput, errName, 'Enter your name or Minecraft IGN (at least 2 characters).');
+        firstInvalid = firstInvalid || nameInput;
       }
       if (payload.contact.length < 3) {
-        showAlert(formAlert, 'Please enter your Discord @username or email so I have a backup way to reach you.');
-        document.getElementById('f-contact')?.focus();
-        return;
+        setFieldError(contactInput, errContact, 'Enter your Discord @username or email address (at least 3 characters).');
+        firstInvalid = firstInvalid || contactInput;
       }
       if (payload.details.length < 15) {
-        showAlert(formAlert, 'Please share a bit more detail (at least 15 characters) about your project or staff role.');
-        detailsInput?.focus();
+        setFieldError(detailsInput, errDetails, 'Describe what you need built or staffed (at least 15 characters).');
+        firstInvalid = firstInvalid || detailsInput;
+      }
+      if (firstInvalid) {
+        showAlert(formAlert, 'Please fix the highlighted fields below before opening your ticket.');
+        firstInvalid.focus();
         return;
       }
 
@@ -441,7 +481,7 @@
         toast(`Ticket #${created.code} opened!`, 'Sent to Kerosene!');
         await openClientTicket(created.id, created.key, true);
       } catch (err) {
-        showAlert(formAlert, `${err.message} — You can also copy your formatted brief below to DM @ttvkerosene56 directly.`);
+        showAlert(formAlert, `${err.message} You can copy your formatted brief below to DM @ttvkerosene56 directly.`);
         const formatted = buildFormattedBrief(payload);
         if (briefPreview) briefPreview.textContent = formatted;
         if (fallbackBox) fallbackBox.hidden = false;
@@ -514,7 +554,7 @@
 
       if (tCode) tCode.textContent = `#${t.code}`;
       if (tStatus) {
-        tStatus.textContent = t.status;
+        tStatus.textContent = `Status: ${t.status}`;
         tStatus.dataset.status = t.status;
       }
       if (tService) tService.textContent = t.service + (t.project ? ` · ${t.project}` : '');
@@ -534,7 +574,7 @@
 
       renderMessagesInto(clientChatLog, data.messages || []);
     } catch (err) {
-      if (showErrors) showAlert(chatAlert, err.message || 'Could not load ticket.');
+      if (showErrors) showAlert(chatAlert, err.message || 'Could not load ticket. Check your link and try again.');
     }
   }
 
@@ -555,9 +595,11 @@
 
   if (lookupBtn && lookupInput) {
     const runLookup = () => {
+      setFieldError(lookupInput, errLookup, '');
       const parsed = parseTicketLookupInput(lookupInput.value);
       if (!parsed) {
-        showAlert(chatAlert, 'Paste the full private ticket link (?ticket=...&key=...) or ID:Key.');
+        setFieldError(lookupInput, errLookup, 'Paste a valid private ticket link (?ticket=...&key=...) or ID:Key code.');
+        lookupInput.focus();
         return;
       }
       if (parsed.relay && !DEFAULT_RELAY_URL) relayUrl = parsed.relay;
@@ -592,8 +634,14 @@
 
   if (clientReplyForm && clientReplyInput) {
     const sendClientMessage = async () => {
+      setFieldError(clientReplyInput, errClientReply, '');
       const text = clientReplyInput.value.trim();
-      if (!text || !activeTicket?.id || !activeTicket?.key) return;
+      if (!text) {
+        setFieldError(clientReplyInput, errClientReply, 'Type a message before pressing Send.');
+        clientReplyInput.focus();
+        return;
+      }
+      if (!activeTicket?.id || !activeTicket?.key) return;
       clientSendBtn.disabled = true;
       try {
         await apiFetch(`/api/tickets/${encodeURIComponent(activeTicket.id)}/messages`, {
@@ -607,7 +655,7 @@
         clientReplyInput.value = '';
         await fetchClientTicket(false);
       } catch (err) {
-        showAlert(chatAlert, err.message || 'Failed to send message.');
+        showAlert(chatAlert, err.message || 'Failed to send message. Please try again.');
       } finally {
         clientSendBtn.disabled = false;
         clientReplyInput.focus();

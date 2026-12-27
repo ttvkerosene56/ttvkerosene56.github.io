@@ -14,6 +14,7 @@
 <meta property="og:description" content="Minecraft server &amp; plugin development, Discord moderation, partnerships, and events. Open a live ticket and chat directly with Kerosene." />
 <meta property="og:url" content="https://ttvkerosene56.github.io/ttvkerosene56/hire/" />
 <meta property="og:image" content="https://ttvkerosene56.github.io/ttvkerosene56/img/hero.png" />
+<meta property="og:image:alt" content="Kerosene56 Minecraft build showcase" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Hire Me · Kerosene56" />
 <meta name="twitter:description" content="Minecraft server &amp; plugin development, Discord moderation, partnerships, and events. Open a live ticket and chat directly with Kerosene." />
@@ -21,10 +22,11 @@
 <link rel="icon" href="../img/head-flat.png" />
 <link rel="preload" href="../fonts/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin />
 <link rel="preload" href="../fonts/Silkscreen-Bold.ttf" as="font" type="font/ttf" crossorigin />
-<link rel="stylesheet" href="../styles.css?v=8" />
-<script src="../main.js?v=8" defer></script>
-<script src="./config.js?v=8" defer></script>
-<script src="./hire.js?v=9" defer></script>
+<link rel="preload" href="../fonts/JetBrainsMono-Medium.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="../styles.css?v=10" />
+<script src="../main.js?v=10" defer></script>
+<script src="./config.js?v=10" defer></script>
+<script src="./hire.js?v=10" defer></script>
 </head>
 <body>
 <div class="page-loader" id="page-loader" aria-hidden="true">
@@ -67,7 +69,7 @@
       <div class="hero-art" aria-hidden="true" style="background-image:url('../img/hero.png')"></div>
       <a class="back" href="../">&larr; Back to portfolio</a>
       <div class="avail-row">
-        <span class="avail-pill"><i aria-hidden="true"></i>Available for Commissions &amp; Staff Roles</span>
+        <span class="avail-pill"><i aria-hidden="true"></i>Available for Commissions &amp; Staff</span>
       </div>
       <h1>Hire Me</h1>
       <p class="sub">Need a custom Minecraft plugin, PvP/economy server setup, experienced Discord high-staff, or event collab? Open a live ticket below &mdash; it pings my Discord right away and lets us chat two-way on this page.</p>
@@ -157,7 +159,7 @@
 
       <!-- ==================== TAB 1: NEW HIRING TICKET ==================== -->
       <div class="panel hire-panel" id="pane-new" role="tabpanel" aria-labelledby="tab-btn-new">
-        <div id="form-alert" class="alert-box err" hidden></div>
+        <div id="form-alert" class="alert-box err" role="alert" hidden></div>
 
         <form id="hire-form" novalidate>
           <div class="hp-wrap" aria-hidden="true">
@@ -180,12 +182,14 @@
 
             <div class="field">
               <label for="f-name">Your Name / IGN <small>Required</small></label>
-              <input class="input" type="text" id="f-name" name="name" maxlength="64" placeholder="e.g. Steve or Alex" required />
+              <input class="input" type="text" id="f-name" name="name" maxlength="64" placeholder="e.g. Steve or Alex" aria-describedby="err-f-name" required />
+              <p class="field-err" id="err-f-name" role="alert" hidden></p>
             </div>
 
             <div class="field">
-              <label for="f-contact">Discord Tag or Email <small>Backup contact</small></label>
-              <input class="input" type="text" id="f-contact" name="contact" maxlength="96" placeholder="e.g. @steve or steve@example.com" required />
+              <label for="f-contact">Discord Tag or Email <small>Required</small></label>
+              <input class="input" type="text" id="f-contact" name="contact" maxlength="96" placeholder="e.g. @steve or steve@example.com" aria-describedby="err-f-contact" required />
+              <p class="field-err" id="err-f-contact" role="alert" hidden></p>
             </div>
 
             <div class="field">
@@ -209,26 +213,27 @@
             </div>
 
             <div class="field span-2">
-              <label for="f-details">Project / Role Details <small><span id="char-count">0</span> / 2500</small></label>
-              <textarea class="textarea" id="f-details" name="details" maxlength="2500" placeholder="Tell me what you're building or looking for — Minecraft version (e.g. Paper 1.21.4), features, community size, or specific goals..." required></textarea>
+              <label for="f-details">Project / Role Details <small class="mono"><span id="char-count">0</span> / 2500</small></label>
+              <textarea class="textarea" id="f-details" name="details" maxlength="2500" placeholder="Tell me what you're building or looking for — Minecraft version (e.g. Paper 1.21.4), features, community size, or specific goals..." aria-describedby="err-f-details" required></textarea>
+              <p class="field-err" id="err-f-details" role="alert" hidden></p>
             </div>
           </div>
 
           <div class="form-foot">
             <p class="form-note">Submitting opens a private live ticket synced to my Discord. No account sign-up required.</p>
-            <button class="btn cyan" type="submit" id="submit-ticket-btn">Open Hiring Ticket &rarr;</button>
+            <button class="btn cyan" type="submit" id="submit-ticket-btn">Open Ticket &rarr;</button>
           </div>
         </form>
 
-        <!-- Shown only if live relay isn't configured yet so zero requests are ever lost -->
+        <!-- Shown only if live relay isn't reachable so zero requests are ever lost -->
         <div id="direct-fallback-box" hidden style="margin-top:18px;padding-top:18px;border-top:2px solid var(--line)">
-          <div class="alert-box warn" style="margin-bottom:10px">
-            <span><b>Direct Discord Mode:</b> Copy your formatted hiring brief below and DM <b>@ttvkerosene56</b> or open a ticket in my Discord server!</span>
+          <div class="alert-box warn" role="status" style="margin-bottom:10px">
+            <span><b>Notice — Direct Discord Mode:</b> Copy your formatted hiring brief below and DM <b>@ttvkerosene56</b> or open a ticket in my Discord server.</span>
           </div>
           <pre class="brief-preview" id="brief-preview-text"></pre>
           <div style="display:flex;flex-wrap:wrap;gap:10px">
-            <button type="button" class="btn cyan sm" id="copy-brief-btn">Copy Formatted Brief</button>
-            <a class="btn discord sm" href="https://discord.gg/NcGRDje4cG" target="_blank" rel="noopener noreferrer">Open Discord Server &rarr;</a>
+            <button type="button" class="btn cyan sm" id="copy-brief-btn">Copy Brief</button>
+            <a class="btn discord sm" href="https://discord.gg/NcGRDje4cG" target="_blank" rel="noopener noreferrer">Open Discord &rarr;</a>
           </div>
         </div>
       </div>
@@ -241,22 +246,23 @@
         </div>
 
         <div class="lookup-box" id="ticket-lookup-box">
-          <span class="field-label">Open a Ticket by Link or Access Code</span>
-          <p style="font-size:13px;color:var(--muted);margin-top:2px">Paste your private ticket URL (or <code>ticketId:accessKey</code>) to resume chatting from any device.</p>
+          <label class="field-label" for="lookup-input">Open a Ticket by Link or Access Code</label>
+          <p class="lookup-note">Paste your private ticket URL (or <code>ticketId:accessKey</code>) to resume chatting from any device.</p>
           <div class="lookup-row">
-            <input class="input" type="text" id="lookup-input" placeholder="Paste private ticket link or ID:Key..." />
+            <input class="input" type="text" id="lookup-input" placeholder="Paste private ticket link or ID:Key..." aria-describedby="err-lookup" />
             <button type="button" class="btn sm cyan" id="lookup-btn">Load Ticket</button>
           </div>
+          <p class="field-err" id="err-lookup" role="alert" hidden style="margin-top:8px"></p>
         </div>
 
-        <div id="chat-alert" class="alert-box err" hidden></div>
+        <div id="chat-alert" class="alert-box err" role="alert" hidden></div>
 
         <div id="active-ticket-view" hidden>
           <div class="ticket-head">
             <div>
               <div class="ticket-id-row">
                 <span class="ticket-code" id="t-code">#K-0000</span>
-                <span class="status-badge" id="t-status" data-status="OPEN">OPEN</span>
+                <span class="status-badge" id="t-status" data-status="OPEN">Status: OPEN</span>
               </div>
               <p class="ticket-svc" id="t-service" style="margin-top:6px">Plugin &amp; Server Dev</p>
             </div>
@@ -276,10 +282,12 @@
 
           <div class="chat-log" id="client-chat-log" data-scrollable aria-live="polite"></div>
 
-          <form class="chat-compose" id="client-reply-form">
-            <textarea class="textarea" id="client-reply-input" maxlength="1800" placeholder="Write a message to Kerosene (press Enter to send, Shift+Enter for new line)..."></textarea>
+          <form class="chat-compose" id="client-reply-form" novalidate>
+            <label class="sr-only" for="client-reply-input">Message to Kerosene</label>
+            <textarea class="textarea" id="client-reply-input" maxlength="1800" placeholder="Write a message to Kerosene (press Enter to send, Shift+Enter for new line)..." aria-describedby="err-client-reply"></textarea>
             <button class="btn cyan" type="submit" id="client-send-btn">Send</button>
           </form>
+          <p class="field-err" id="err-client-reply" role="alert" hidden style="margin-top:8px"></p>
 
           <div class="sync-bar">
             <span id="client-sync-label">Live sync active &middot; Replies from Kerosene&apos;s Discord appear automatically.</span>
@@ -293,23 +301,32 @@
 
 <footer>
   <div class="wrap">
-    <h2 id="contact" class="px footer-title">Direct Contact</h2>
-    <p class="footer-note">Prefer a quick Discord DM or hanging out in my community server?</p>
-    <div class="panel contact" data-reveal>
-      <img src="../img/logo-discord.png" alt="Discord" width="48" height="48" loading="lazy" decoding="async" />
-      <div class="who"><span>Discord</span><b id="dc-tag">@ttvkerosene56</b></div>
-      <button type="button" id="copy-dc" data-copy="dc-tag">Copy</button>
+    <div class="footer-left">
+      <h2 id="contact" class="px footer-title">Direct Contact</h2>
+      <p class="footer-note">Prefer a quick Discord DM or hanging out in my community server?</p>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:4px">
+        <img class="avatar" src="https://mc-heads.net/avatar/kerosene56/64" alt="" width="40" height="40" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='../img/head-flat.png'" />
+        <div>
+          <p class="px footer-name">Kerosene &middot; kerosene56</p>
+          <p>&copy; <span data-year>2026</span> Kerosene56. Not affiliated with Mojang or Microsoft.</p>
+        </div>
+      </div>
+      <a class="to-top" href="./" data-scroll-top>&uarr; Back to top</a>
     </div>
-    <div class="socials" aria-label="Social links">
-      <a href="https://twitch.tv/ttvkerosene56" target="_blank" rel="noopener noreferrer" aria-label="Twitch" style="--hc:#a970ff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2 2 6v14h5v3h3l3-3h4l5-5V2H4Zm16 12-3 3h-5l-3 3v-3H5V4h15v10Zm-4-7h-2v5h2V7Zm-5 0H9v5h2V7Z"/></svg></a>
-      <a href="https://youtube.com/@ttvkerosene56" target="_blank" rel="noopener noreferrer" aria-label="YouTube" style="--hc:#ff4d4d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15.1V8.9l5.8 3.1-5.8 3.1Z"/></svg></a>
-      <a href="https://tiktok.com/@ttvkerosene56" target="_blank" rel="noopener noreferrer" aria-label="TikTok" style="--hc:#4de8e0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 2h-3.4v13.4a2.9 2.9 0 1 1-2-2.8V9.2a6.3 6.3 0 1 0 5.4 6.2V8.6a8 8 0 0 0 4.6 1.5V6.7a4.6 4.6 0 0 1-4.6-4.7Z"/></svg></a>
-      <a href="https://discord.gg/NcGRDje4cG" target="_blank" rel="noopener noreferrer" aria-label="Discord server" style="--hc:#5865f2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.4a19.8 19.8 0 0 0-4.9-1.5.1.1 0 0 0-.1 0c-.2.4-.4.9-.6 1.3a18.3 18.3 0 0 0-5.5 0c-.2-.4-.4-.9-.6-1.3a.1.1 0 0 0-.1 0 19.7 19.7 0 0 0-4.9 1.5.1.1 0 0 0 0 0C.5 9-.3 13.6.1 18a.1.1 0 0 0 0 .1 19.9 19.9 0 0 0 6 3 .1.1 0 0 0 .1 0c.5-.7.9-1.3 1.2-2a.1.1 0 0 0 0-.1 13 13 0 0 1-1.9-.9.1.1 0 0 1 0-.1l.4-.3a.1.1 0 0 1 .1 0 14.2 14.2 0 0 0 12.1 0 .1.1 0 0 1 .1 0l.4.3a.1.1 0 0 1 0 .1 12.3 12.3 0 0 1-1.9.9.1.1 0 0 0 0 .1c.4.7.8 1.4 1.2 2a.1.1 0 0 0 .1 0 19.8 19.8 0 0 0 6-3 .1.1 0 0 0 0-.1c.5-5.2-.8-9.7-3.5-13.6a.1.1 0 0 0-.1 0ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4c1.2 0 2.2 1.1 2.2 2.4s-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg></a>
+
+    <div class="footer-right">
+      <div class="panel contact" data-reveal>
+        <img src="../img/logo-discord.png" alt="Discord" width="48" height="48" loading="lazy" decoding="async" />
+        <div class="who"><span>Discord</span><b id="dc-tag">@ttvkerosene56</b></div>
+        <button type="button" id="copy-dc" data-copy="dc-tag">Copy</button>
+      </div>
+      <div class="socials" aria-label="Social links">
+        <a href="https://twitch.tv/ttvkerosene56" target="_blank" rel="noopener noreferrer" aria-label="Twitch" style="--hc:var(--purple)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2 2 6v14h5v3h3l3-3h4l5-5V2H4Zm16 12-3 3h-5l-3 3v-3H5V4h15v10Zm-4-7h-2v5h2V7Zm-5 0H9v5h2V7Z"/></svg></a>
+        <a href="https://youtube.com/@ttvkerosene56" target="_blank" rel="noopener noreferrer" aria-label="YouTube" style="--hc:var(--red)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15.1V8.9l5.8 3.1-5.8 3.1Z"/></svg></a>
+        <a href="https://tiktok.com/@ttvkerosene56" target="_blank" rel="noopener noreferrer" aria-label="TikTok" style="--hc:var(--cyan)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 2h-3.4v13.4a2.9 2.9 0 1 1-2-2.8V9.2a6.3 6.3 0 1 0 5.4 6.2V8.6a8 8 0 0 0 4.6 1.5V6.7a4.6 4.6 0 0 1-4.6-4.7Z"/></svg></a>
+        <a href="https://discord.gg/NcGRDje4cG" target="_blank" rel="noopener noreferrer" aria-label="Discord server" style="--hc:var(--discord)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.4a19.8 19.8 0 0 0-4.9-1.5.1.1 0 0 0-.1 0c-.2.4-.4.9-.6 1.3a18.3 18.3 0 0 0-5.5 0c-.2-.4-.4-.9-.6-1.3a.1.1 0 0 0-.1 0 19.7 19.7 0 0 0-4.9 1.5.1.1 0 0 0 0 0C.5 9-.3 13.6.1 18a.1.1 0 0 0 0 .1 19.9 19.9 0 0 0 6 3 .1.1 0 0 0 .1 0c.5-.7.9-1.3 1.2-2a.1.1 0 0 0 0-.1 13 13 0 0 1-1.9-.9.1.1 0 0 1 0-.1l.4-.3a.1.1 0 0 1 .1 0 14.2 14.2 0 0 0 12.1 0 .1.1 0 0 1 .1 0l.4.3a.1.1 0 0 1 0 .1 12.3 12.3 0 0 1-1.9.9.1.1 0 0 0 0 .1c.4.7.8 1.4 1.2 2a.1.1 0 0 0 .1 0 19.8 19.8 0 0 0 6-3 .1.1 0 0 0 0-.1c.5-5.2-.8-9.7-3.5-13.6a.1.1 0 0 0-.1 0ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4c1.2 0 2.2 1.1 2.2 2.4s-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg></a>
+      </div>
     </div>
-    <img class="avatar" src="https://mc-heads.net/avatar/kerosene56/64" alt="" width="40" height="40" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='../img/head-flat.png'" />
-    <p class="px footer-name">Kerosene · kerosene56</p>
-    <p>&copy; <span data-year>2026</span> Kerosene56. Not affiliated with Mojang or Microsoft.</p>
-    <a class="to-top" href="./" data-scroll-top>&uarr; Back to top</a>
   </div>
 </footer>
 </div>
