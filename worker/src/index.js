@@ -1219,12 +1219,17 @@ function buildAvailabilityEmbed(state, note) {
 
 async function readAvailabilityMessage(env) {
   const parent = await resolveTicketChannel(env, { createIfMissing: false });
-  const pins = await discordFetch(env, `/channels/${parent.id}/pins`);
-  const found = (pins || []).find(m =>
+  const isConfig = m =>
     m.author?.bot &&
     Array.isArray(m.embeds) &&
-    m.embeds[0]?.footer?.text === 'kero-config:availability'
-  );
+    m.embeds[0]?.footer?.text === 'kero-config:availability';
+  try {
+    const pins = await discordFetch(env, `/channels/${parent.id}/pins`);
+    const pinned = (pins || []).find(isConfig);
+    if (pinned) return { parent, message: pinned };
+  } catch {}
+  const msgs = await discordFetch(env, `/channels/${parent.id}/messages?limit=30`);
+  const found = (msgs || []).find(isConfig);
   return { parent, message: found || null };
 }
 
