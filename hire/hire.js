@@ -1,16 +1,11 @@
-/* Kerosene56 — Hire Me + Live Discord Ticket Portal */
+/* Kerosene56 — Hire Me + Live Discord Ticket Portal (Client) */
 (() => {
   'use strict';
 
-  /**
-   * Paste your deployed Cloudflare Worker URL below once deployed, e.g.:
-   *   const DEFAULT_RELAY_URL = 'https://kerosene56-hire-relay.your-subdomain.workers.dev';
-   */
-  const DEFAULT_RELAY_URL = '';
+  const DEFAULT_RELAY_URL = String(window.KERO_HIRE_CONFIG?.relayUrl || '').trim();
 
   const STORAGE_TICKETS = 'kero_hire_tickets_v1';
   const STORAGE_RELAY = 'kero_hire_relay_url_v1';
-  const STORAGE_ADMIN = 'kero_hire_admin_session_v1';
   const POLL_MS = 4500;
 
   const SERVICE_LABELS = {
@@ -25,18 +20,10 @@
     if (!raw) return false;
     try {
       const u = new URL(raw, location.origin);
-      if (u.origin === location.origin) {
-        return true;
-      }
-      if (u.protocol === 'https:' && /^[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/i.test(u.hostname)) {
-        return true;
-      }
-      if (u.protocol === 'https:' && u.hostname.endsWith('.kerosene56.workers.dev')) {
-        return true;
-      }
-      if (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1')) {
-        return true;
-      }
+      if (u.origin === location.origin) return true;
+      if (u.protocol === 'https:' && /^[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/i.test(u.hostname)) return true;
+      if (u.protocol === 'https:' && u.hostname.endsWith('.kerosene56.workers.dev')) return true;
+      if (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1')) return true;
       return false;
     } catch {
       return false;
@@ -52,12 +39,8 @@
   function resolveRelayUrl() {
     const params = new URLSearchParams(location.search);
     const paramRelay = normalizeBaseUrl(params.get('relay') || params.get('r') || '');
-    if (paramRelay && isSafeRelayUrl(paramRelay)) {
-      return paramRelay;
-    }
-    if (DEFAULT_RELAY_URL) {
-      return normalizeBaseUrl(DEFAULT_RELAY_URL);
-    }
+    if (paramRelay && isSafeRelayUrl(paramRelay)) return paramRelay;
+    if (DEFAULT_RELAY_URL) return normalizeBaseUrl(DEFAULT_RELAY_URL);
     try {
       const stored = normalizeBaseUrl(localStorage.getItem(STORAGE_RELAY) || '');
       if (stored) return stored;
@@ -66,21 +49,10 @@
   }
 
   let relayUrl = resolveRelayUrl();
-  let relayOnline = false;
   let currentTab = 'new';
-
-  // Client active ticket state
-  let activeTicket = null; // { id, key, code, status, name, service, ... }
+  let activeTicket = null;
   let lastClientRenderSig = '';
   let pollTimer = null;
-
-  // Admin state
-  let adminKey = '';
-  let adminTickets = [];
-  let adminFilter = 'ALL';
-  let adminSelectedId = null;
-  let adminSelectedClientKey = '';
-  let lastAdminRenderSig = '';
 
   /* --------------------------------------------------- DOM references */
   const relayPill = document.getElementById('relay-status');
@@ -91,7 +63,6 @@
   const panes = {
     new: document.getElementById('pane-new'),
     chat: document.getElementById('pane-chat'),
-    admin: document.getElementById('pane-admin'),
   };
 
   const serviceCards = [...document.querySelectorAll('[data-service-card]')];
@@ -108,7 +79,6 @@
   const briefPreview = document.getElementById('brief-preview-text');
   const copyBriefBtn = document.getElementById('copy-brief-btn');
 
-  // Client chat elements
   const savedBar = document.getElementById('saved-tickets-bar');
   const savedListEl = document.getElementById('saved-tickets-list');
   const lookupBox = document.getElementById('ticket-lookup-box');
@@ -131,41 +101,9 @@
   const toggleLookupBtn = document.getElementById('toggle-lookup-btn');
   const refreshTicketBtn = document.getElementById('refresh-ticket-btn');
 
-  // Admin elements
-  const adminAlert = document.getElementById('admin-alert');
-  const adminLoginBox = document.getElementById('admin-login-box');
-  const adminLoginForm = document.getElementById('admin-login-form');
-  const adminRelayInput = document.getElementById('admin-relay-url');
-  const adminKeyInput = document.getElementById('admin-key-input');
-  const adminConnectBtn = document.getElementById('admin-connect-btn');
-  const adminWorkspace = document.getElementById('admin-workspace');
-  const adminChannelBadge = document.getElementById('admin-channel-badge');
-  const adminRefreshBtn = document.getElementById('admin-refresh-btn');
-  const adminLogoutBtn = document.getElementById('admin-logout-btn');
-  const adminFilterBtns = [...document.querySelectorAll('[data-admin-filter]')];
-  const adminInboxList = document.getElementById('admin-inbox-list');
-  const adminEmptyHint = document.getElementById('admin-empty-hint');
-  const adminTicketDetail = document.getElementById('admin-ticket-detail');
-  const adminIntentWarn = document.getElementById('admin-intent-warn');
-  const aCode = document.getElementById('a-code');
-  const aStatus = document.getElementById('a-status');
-  const aService = document.getElementById('a-service');
-  const aName = document.getElementById('a-name');
-  const aContact = document.getElementById('a-contact');
-  const aBudget = document.getElementById('a-budget');
-  const aTimeline = document.getElementById('a-timeline');
-  const aProject = document.getElementById('a-project');
-  const adminChatLog = document.getElementById('admin-chat-log');
-  const adminReplyForm = document.getElementById('admin-reply-form');
-  const adminReplyInput = document.getElementById('admin-reply-input');
-  const adminSendBtn = document.getElementById('admin-send-btn');
-  const adminCopyClientLink = document.getElementById('admin-copy-client-link');
-
   /* --------------------------------------------------- Helpers */
   function toast(msg, title = 'Copied to clipboard!') {
-    if (typeof window.keroToast === 'function') {
-      window.keroToast(msg, title);
-    }
+    if (typeof window.keroToast === 'function') window.keroToast(msg, title);
   }
 
   async function copyText(text, toastLabel, toastTitle) {
@@ -226,11 +164,8 @@
       name: ticketObj.name || '',
       relay: relayUrl || '',
     };
-    if (existingIdx >= 0) {
-      list[existingIdx] = { ...list[existingIdx], ...entry };
-    } else {
-      list.unshift(entry);
-    }
+    if (existingIdx >= 0) list[existingIdx] = { ...list[existingIdx], ...entry };
+    else list.unshift(entry);
     try {
       localStorage.setItem(STORAGE_TICKETS, JSON.stringify(list.slice(0, 15)));
     } catch {}
@@ -250,9 +185,7 @@
   }
 
   async function apiFetch(path, options = {}) {
-    if (!relayUrl) {
-      throw new Error('Discord relay URL is not configured yet.');
-    }
+    if (!relayUrl) throw new Error('Discord relay URL is not configured yet.');
     const headers = { ...(options.headers || {}) };
     if (options.body) headers['Content-Type'] = 'application/json';
     const res = await fetch(`${relayUrl}${path}`, {
@@ -261,16 +194,13 @@
       body: options.body ? JSON.stringify(options.body) : undefined,
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data.error || `Relay HTTP ${res.status}`);
-    }
+    if (!res.ok) throw new Error(data.error || `Relay HTTP ${res.status}`);
     return data;
   }
 
   /* --------------------------------------------------- Relay Health Check */
   async function checkRelayHealth() {
     if (!relayUrl) {
-      relayOnline = false;
       if (relayPill && relayText) {
         relayPill.dataset.state = 'direct';
         relayText.textContent = 'Direct Discord Brief Mode';
@@ -279,16 +209,13 @@
     }
     try {
       const data = await apiFetch('/api/health');
-      relayOnline = Boolean(data.ok && data.configured);
+      const online = Boolean(data.ok && data.configured);
       if (relayPill && relayText) {
-        relayPill.dataset.state = relayOnline ? 'online' : 'direct';
-        relayText.textContent = relayOnline
-          ? 'Discord Live Relay Online'
-          : 'Relay Needs Discord Secrets';
+        relayPill.dataset.state = online ? 'online' : 'direct';
+        relayText.textContent = online ? 'Discord Live Relay Online' : 'Relay Needs Discord Secrets';
       }
-      return relayOnline;
+      return online;
     } catch {
-      relayOnline = false;
       if (relayPill && relayText) {
         relayPill.dataset.state = 'direct';
         relayText.textContent = 'Relay Offline · Direct Brief Mode';
@@ -298,7 +225,7 @@
   }
 
   /* --------------------------------------------------- Tabs & Service Selection */
-  function switchTab(tabName, updateHash = false) {
+  function switchTab(tabName) {
     if (!panes[tabName]) return;
     currentTab = tabName;
     tabBtns.forEach(btn => {
@@ -309,20 +236,14 @@
     Object.entries(panes).forEach(([k, el]) => {
       if (el) el.hidden = k !== tabName;
     });
-    if (updateHash && history.replaceState) {
-      const newHash = tabName === 'admin' ? '#admin' : '';
-      history.replaceState(null, '', location.pathname + location.search + newHash);
-    }
     if (tabName === 'chat') {
       renderSavedTicketsBar();
       if (activeTicket) fetchClientTicket(false);
-    } else if (tabName === 'admin' && adminKey) {
-      refreshAdminInbox(false);
     }
   }
 
   tabBtns.forEach(btn => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.hubTab, true));
+    btn.addEventListener('click', () => switchTab(btn.dataset.hubTab));
   });
 
   function selectService(svcKey, scrollToForm = false) {
@@ -356,13 +277,11 @@
     });
   }
 
-  /* --------------------------------------------------- Chat Message Renderer (XSS-safe) */
-  function renderMessagesInto(container, messages, viewerRole) {
+  /* --------------------------------------------------- Chat Message Renderer */
+  function renderMessagesInto(container, messages) {
     const sig = JSON.stringify(messages.map(m => [m.id, m.status, m.text]));
-    if (viewerRole === 'client' && sig === lastClientRenderSig) return;
-    if (viewerRole === 'admin' && sig === lastAdminRenderSig) return;
-    if (viewerRole === 'client') lastClientRenderSig = sig;
-    if (viewerRole === 'admin') lastAdminRenderSig = sig;
+    if (sig === lastClientRenderSig) return;
+    lastClientRenderSig = sig;
 
     const wasNearBottom =
       container.scrollHeight - container.scrollTop - container.clientHeight < 90;
@@ -399,7 +318,6 @@
           avatar.src = 'https://mc-heads.net/avatar/kerosene56/64';
           avatar.onerror = () => { avatar.onerror = null; avatar.src = '../img/head-flat.png'; };
         } else {
-          // Use mc-heads avatar for Minecraft IGNs or clean fallback head
           const cleanIgn = /^[a-zA-Z0-9_]{3,16}$/.test(m.author || '') ? m.author : 'MHF_Steve';
           avatar.src = `https://mc-heads.net/avatar/${encodeURIComponent(cleanIgn)}/64`;
           avatar.onerror = () => { avatar.onerror = null; avatar.src = '../img/head-3d.png'; };
@@ -421,7 +339,6 @@
       const badge = document.createElement('span');
       badge.className = 'msg-badge';
       if (m.sender === 'admin') badge.textContent = 'Owner';
-      else if (m.sender === 'note') badge.textContent = 'Private Discord Note';
       else if (m.isInitialBrief) badge.textContent = 'Project Brief';
       else badge.textContent = 'Client';
       top.appendChild(badge);
@@ -498,7 +415,6 @@
         return;
       }
 
-      // If no live Worker relay is configured yet, provide immediate 1-click formatted Discord brief!
       if (!relayUrl) {
         const formatted = buildFormattedBrief(payload);
         if (briefPreview) briefPreview.textContent = formatted;
@@ -542,7 +458,7 @@
     });
   }
 
-  /* --------------------------------------------------- Client Ticket View & Live Polling */
+  /* --------------------------------------------------- Client Ticket View */
   function renderSavedTicketsBar() {
     const list = loadSavedTickets();
     if (savedCountBadge) savedCountBadge.textContent = String(list.length);
@@ -561,9 +477,7 @@
       btn.className = 'saved-pill' + (activeTicket?.id === item.id ? ' active' : '');
       btn.textContent = `#${item.code} · ${item.status}`;
       btn.addEventListener('click', () => {
-        if (item.relay && !relayUrl && isSafeRelayUrl(item.relay)) {
-          relayUrl = item.relay;
-        }
+        if (item.relay && !relayUrl && isSafeRelayUrl(item.relay)) relayUrl = item.relay;
         openClientTicket(item.id, item.key, true);
       });
       savedListEl.appendChild(btn);
@@ -578,20 +492,17 @@
     if (activeTicketView) activeTicketView.hidden = false;
 
     if (pushUrl && history.replaceState) {
-      const nextUrl = buildPrivateTicketUrl(activeTicket.id, activeTicket.key);
-      history.replaceState(null, '', nextUrl);
+      history.replaceState(null, '', buildPrivateTicketUrl(activeTicket.id, activeTicket.key));
     }
-
     await fetchClientTicket(true);
   }
 
   async function fetchClientTicket(showErrors = true) {
     if (!activeTicket?.id || !activeTicket?.key) return;
     if (!relayUrl) {
-      showAlert(chatAlert, 'Relay URL is not set on this browser. Paste your full private ticket link or configure the relay URL.');
+      showAlert(chatAlert, 'Relay URL is not set on this browser yet. Paste your full private ticket link.');
       return;
     }
-
     try {
       const data = await apiFetch(
         `/api/tickets/${encodeURIComponent(activeTicket.id)}?key=${encodeURIComponent(activeTicket.key)}`
@@ -621,11 +532,9 @@
       }
       if (clientSendBtn) clientSendBtn.disabled = closed;
 
-      renderMessagesInto(clientChatLog, data.messages || [], 'client');
+      renderMessagesInto(clientChatLog, data.messages || []);
     } catch (err) {
-      if (showErrors) {
-        showAlert(chatAlert, err.message || 'Could not load ticket.');
-      }
+      if (showErrors) showAlert(chatAlert, err.message || 'Could not load ticket.');
     }
   }
 
@@ -651,9 +560,7 @@
         showAlert(chatAlert, 'Paste the full private ticket link (?ticket=...&key=...) or ID:Key.');
         return;
       }
-      if (parsed.relay && !DEFAULT_RELAY_URL) {
-        relayUrl = parsed.relay;
-      }
+      if (parsed.relay && !DEFAULT_RELAY_URL) relayUrl = parsed.relay;
       lookupInput.value = '';
       openClientTicket(parsed.id, parsed.key, true);
     };
@@ -673,9 +580,7 @@
     });
   }
 
-  if (refreshTicketBtn) {
-    refreshTicketBtn.addEventListener('click', () => fetchClientTicket(true));
-  }
+  if (refreshTicketBtn) refreshTicketBtn.addEventListener('click', () => fetchClientTicket(true));
 
   if (copyTicketLinkBtn) {
     copyTicketLinkBtn.addEventListener('click', () => {
@@ -721,268 +626,6 @@
     });
   }
 
-  /* --------------------------------------------------- Web Admin Console */
-  function renderAdminInbox() {
-    if (!adminInboxList) return;
-    adminInboxList.textContent = '';
-
-    const filtered = adminTickets.filter(t => {
-      if (adminFilter === 'ALL') return true;
-      if (adminFilter === 'CLOSED') return t.status === 'CLOSED' || t.status === 'DECLINED';
-      return t.status === adminFilter;
-    });
-
-    if (!filtered.length) {
-      const empty = document.createElement('p');
-      empty.style.cssText = 'color:var(--muted);font-size:13px;padding:12px 4px';
-      empty.textContent = 'No tickets in this filter yet.';
-      adminInboxList.appendChild(empty);
-      return;
-    }
-
-    const frag = document.createDocumentFragment();
-    for (const t of filtered) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'inbox-item' + (adminSelectedId === t.id ? ' active' : '');
-
-      const top = document.createElement('div');
-      top.className = 'inbox-item-top';
-
-      const codeSpan = document.createElement('span');
-      codeSpan.className = 'inbox-item-code';
-      codeSpan.textContent = `#${t.code} · ${t.name}`;
-
-      const badge = document.createElement('span');
-      badge.className = 'status-badge';
-      badge.dataset.status = t.status;
-      badge.textContent = t.status;
-
-      top.appendChild(codeSpan);
-      top.appendChild(badge);
-
-      const sub = document.createElement('div');
-      sub.className = 'inbox-item-sub';
-
-      const svc = document.createElement('span');
-      svc.textContent = t.service;
-      sub.appendChild(svc);
-
-      btn.appendChild(top);
-      btn.appendChild(sub);
-      btn.addEventListener('click', () => selectAdminTicket(t.id));
-      frag.appendChild(btn);
-    }
-    adminInboxList.appendChild(frag);
-  }
-
-  async function refreshAdminInbox(showErrors = true) {
-    if (!adminKey || !relayUrl) return;
-    try {
-      const data = await apiFetch('/api/admin/tickets', {
-        headers: { Authorization: `Bearer ${adminKey}` },
-      });
-      showAlert(adminAlert, '');
-      adminTickets = data.tickets || [];
-      if (adminChannelBadge && data.channelName) {
-        adminChannelBadge.textContent = `#${data.channelName}`;
-      }
-      renderAdminInbox();
-      if (adminSelectedId) {
-        await fetchAdminTicketDetail(adminSelectedId, false);
-      } else if (adminTickets.length > 0) {
-        await selectAdminTicket(adminTickets[0].id);
-      }
-    } catch (err) {
-      if (showErrors) {
-        showAlert(adminAlert, err.message || 'Could not load admin inbox.');
-      }
-    }
-  }
-
-  async function selectAdminTicket(threadId) {
-    adminSelectedId = threadId;
-    lastAdminRenderSig = '';
-    renderAdminInbox();
-    await fetchAdminTicketDetail(threadId, true);
-  }
-
-  async function fetchAdminTicketDetail(threadId, showErrors = true) {
-    if (!adminKey || !threadId) return;
-    try {
-      const data = await apiFetch(`/api/admin/tickets/${encodeURIComponent(threadId)}`, {
-        headers: { Authorization: `Bearer ${adminKey}` },
-      });
-      if (adminEmptyHint) adminEmptyHint.hidden = true;
-      if (adminTicketDetail) adminTicketDetail.hidden = false;
-
-      const t = data.ticket;
-      adminSelectedClientKey = data.clientKey || '';
-
-      if (aCode) aCode.textContent = `#${t.code}`;
-      if (aStatus) {
-        aStatus.textContent = t.status;
-        aStatus.dataset.status = t.status;
-      }
-      if (aService) aService.textContent = t.service;
-      if (aName) aName.textContent = t.name || '—';
-      if (aContact) aContact.textContent = t.contact || '—';
-      if (aBudget) aBudget.textContent = t.budget || '—';
-      if (aTimeline) aTimeline.textContent = t.timeline || '—';
-      if (aProject) aProject.textContent = t.project || '—';
-
-      if (adminIntentWarn) {
-        adminIntentWarn.hidden = !data.diagnostics?.missingMessageContentIntent;
-      }
-
-      // Sync status back into the inbox sidebar item
-      const idx = adminTickets.findIndex(item => item.id === threadId);
-      if (idx >= 0 && adminTickets[idx].status !== t.status) {
-        adminTickets[idx].status = t.status;
-        renderAdminInbox();
-      }
-
-      renderMessagesInto(adminChatLog, data.messages || [], 'admin');
-    } catch (err) {
-      if (showErrors) showAlert(adminAlert, err.message);
-    }
-  }
-
-  if (adminLoginForm) {
-    if (adminRelayInput && relayUrl) {
-      adminRelayInput.value = relayUrl;
-    }
-    adminLoginForm.addEventListener('submit', async e => {
-      e.preventDefault();
-      showAlert(adminAlert, '');
-      const enteredUrl = normalizeBaseUrl(adminRelayInput?.value || '');
-      const enteredKey = (adminKeyInput?.value || '').trim();
-      if (!enteredUrl || !enteredKey) {
-        showAlert(adminAlert, 'Enter both your Cloudflare Worker URL and ADMIN_KEY.');
-        return;
-      }
-
-      adminConnectBtn.disabled = true;
-      const prevRelay = relayUrl;
-      relayUrl = enteredUrl;
-
-      try {
-        const data = await apiFetch('/api/admin/tickets', {
-          headers: { Authorization: `Bearer ${enteredKey}` },
-        });
-        adminKey = enteredKey;
-        try {
-          localStorage.setItem(STORAGE_RELAY, relayUrl);
-          sessionStorage.setItem(STORAGE_ADMIN, JSON.stringify({ relayUrl, adminKey }));
-        } catch {}
-
-        adminLoginBox.hidden = true;
-        adminWorkspace.hidden = false;
-        adminTickets = data.tickets || [];
-        if (adminChannelBadge && data.channelName) {
-          adminChannelBadge.textContent = `#${data.channelName}`;
-        }
-        checkRelayHealth();
-        renderAdminInbox();
-        if (adminTickets.length > 0) {
-          await selectAdminTicket(adminTickets[0].id);
-        }
-        toast('Connected to Discord ticket inbox!', 'Admin Unlocked');
-      } catch (err) {
-        relayUrl = prevRelay;
-        showAlert(adminAlert, err.message || 'Could not authenticate with Worker.');
-      } finally {
-        adminConnectBtn.disabled = false;
-      }
-    });
-  }
-
-  if (adminLogoutBtn) {
-    adminLogoutBtn.addEventListener('click', () => {
-      adminKey = '';
-      adminSelectedId = null;
-      adminTickets = [];
-      try { sessionStorage.removeItem(STORAGE_ADMIN); } catch {}
-      if (adminWorkspace) adminWorkspace.hidden = true;
-      if (adminLoginBox) adminLoginBox.hidden = false;
-      if (adminKeyInput) adminKeyInput.value = '';
-    });
-  }
-
-  if (adminRefreshBtn) {
-    adminRefreshBtn.addEventListener('click', () => refreshAdminInbox(true));
-  }
-
-  adminFilterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      adminFilter = btn.dataset.adminFilter;
-      adminFilterBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-      renderAdminInbox();
-    });
-  });
-
-  document.querySelectorAll('[data-set-status]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      if (!adminSelectedId || !adminKey) return;
-      const status = btn.dataset.setStatus;
-      btn.disabled = true;
-      try {
-        await apiFetch(`/api/admin/tickets/${encodeURIComponent(adminSelectedId)}/status`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${adminKey}` },
-          body: { status },
-        });
-        toast(`Status updated to ${status}`, 'Ticket Updated');
-        await fetchAdminTicketDetail(adminSelectedId, false);
-      } catch (err) {
-        showAlert(adminAlert, err.message);
-      } finally {
-        btn.disabled = false;
-      }
-    });
-  });
-
-  if (adminCopyClientLink) {
-    adminCopyClientLink.addEventListener('click', () => {
-      if (!adminSelectedId || !adminSelectedClientKey) return;
-      const link = buildPrivateTicketUrl(adminSelectedId, adminSelectedClientKey);
-      copyText(link, 'Client ticket URL copied!', 'Copied to clipboard!');
-    });
-  }
-
-  if (adminReplyForm && adminReplyInput) {
-    const sendAdminMessage = async () => {
-      const text = adminReplyInput.value.trim();
-      if (!text || !adminSelectedId || !adminKey) return;
-      adminSendBtn.disabled = true;
-      try {
-        await apiFetch(`/api/admin/tickets/${encodeURIComponent(adminSelectedId)}/reply`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${adminKey}` },
-          body: { text },
-        });
-        adminReplyInput.value = '';
-        await fetchAdminTicketDetail(adminSelectedId, false);
-      } catch (err) {
-        showAlert(adminAlert, err.message || 'Failed to send reply.');
-      } finally {
-        adminSendBtn.disabled = false;
-        adminReplyInput.focus();
-      }
-    };
-
-    adminReplyForm.addEventListener('submit', e => {
-      e.preventDefault();
-      sendAdminMessage();
-    });
-    adminReplyInput.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        sendAdminMessage();
-      }
-    });
-  }
-
   /* --------------------------------------------------- Background Poll Loop */
   function startPolling() {
     clearInterval(pollTimer);
@@ -990,16 +633,13 @@
       if (document.hidden) return;
       if (currentTab === 'chat' && activeTicket?.id && relayUrl) {
         fetchClientTicket(false);
-      } else if (currentTab === 'admin' && adminKey && adminSelectedId && relayUrl) {
-        fetchAdminTicketDetail(adminSelectedId, false);
       }
     }, POLL_MS);
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
-      if (currentTab === 'chat' && activeTicket?.id) fetchClientTicket(false);
-      if (currentTab === 'admin' && adminKey) refreshAdminInbox(false);
+    if (!document.hidden && currentTab === 'chat' && activeTicket?.id) {
+      fetchClientTicket(false);
     }
   });
 
@@ -1008,37 +648,18 @@
     renderSavedTicketsBar();
     await checkRelayHealth();
 
-    // Restore active admin session if user refreshed inside #admin
-    try {
-      const savedSession = JSON.parse(sessionStorage.getItem(STORAGE_ADMIN) || 'null');
-      if (savedSession?.relayUrl && savedSession?.adminKey) {
-        relayUrl = savedSession.relayUrl;
-        adminKey = savedSession.adminKey;
-        if (adminRelayInput) adminRelayInput.value = relayUrl;
-        if (adminLoginBox) adminLoginBox.hidden = true;
-        if (adminWorkspace) adminWorkspace.hidden = false;
-      }
-    } catch {}
-
     const params = new URLSearchParams(location.search);
     const urlService = params.get('service');
-    if (urlService && SERVICE_LABELS[urlService]) {
-      selectService(urlService, false);
-    }
+    if (urlService && SERVICE_LABELS[urlService]) selectService(urlService, false);
 
     const urlTicket = params.get('ticket');
     const urlKey = params.get('key');
     if (urlTicket && urlKey) {
       await openClientTicket(urlTicket, urlKey, false);
-    } else if (location.hash === '#admin') {
-      switchTab('admin', false);
-      if (adminKey) refreshAdminInbox(false);
     } else if (location.hash === '#chat') {
-      switchTab('chat', false);
+      switchTab('chat');
       const saved = loadSavedTickets();
-      if (saved.length > 0) {
-        openClientTicket(saved[0].id, saved[0].key, false);
-      }
+      if (saved.length > 0) openClientTicket(saved[0].id, saved[0].key, false);
     }
 
     startPolling();

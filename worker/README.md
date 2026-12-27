@@ -7,7 +7,7 @@ No external database or 24/7 VPS is needed:
 - Any normal message you type inside that Discord thread appears live in the client's web ticket chat (`/hire/?ticket=...&key=...`).
 - Start a message with `//` in Discord (e.g. `// check schedule`) to leave a **private staff note** hidden from the client.
 - Type `!accept`, `!decline`, `!close`, or `!reopen` (optionally followed by a reply, e.g. `!accept Sounds great, let's build it!`) in the thread to update the ticket status badge on both Discord and the website.
-- You can also log into the **Web Admin Console** directly on `/hire/#admin` using your `ADMIN_KEY` to browse all tickets, filter by status, change status, and reply from the browser.
+- You can also log into the unlisted **Web Admin Panel** at `/adminpanel/` using your `ADMIN_KEY` to browse all tickets, filter by status, change status, and reply from the browser.
 
 ---
 
@@ -37,10 +37,10 @@ No external database or 24/7 VPS is needed:
    - `DISCORD_BOT_TOKEN` *(Secret)* — your Discord Bot Token
    - `DISCORD_CHANNEL_ID` *(Secret)* — your `#hiring-tickets` channel ID
    - `TICKET_SECRET` *(Secret)* — any long random string (signs client ticket links)
-   - `ADMIN_KEY` *(Secret)* — password you'll use to sign into `/hire/#admin`
+   - `ADMIN_KEY` *(Secret)* — password you'll use to sign into `/adminpanel/`
    - `DISCORD_OWNER_ID` *(Text, optional)* — your Discord user ID for `@pings`
    - `SITE_HIRE_URL` *(Text)* — `https://ttvkerosene56.github.io/ttvkerosene56/hire`
-5. Copy your Worker URL (e.g. `https://kerosene56-hire-relay.<your-subdomain>.workers.dev`) and set `DEFAULT_RELAY_URL` at the top of [`../hire/hire.js`](../hire/hire.js).
+5. Copy your Worker URL (e.g. `https://kerosene56-hire-relay.<your-subdomain>.workers.dev`) and set `relayUrl` in [`../hire/config.js`](../hire/config.js).
 
 ### Option B — Deploy via Wrangler CLI
 ```sh

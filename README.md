@@ -10,7 +10,7 @@ This repo is my personal portfolio website.
 | --- | --- |
 | `index.html` | Main portfolio: hero, current experience, content links, about, contact |
 | `experiences/` | Full list of past roles and communities |
-| `hire/` | Hire Me page: services, live hiring ticket chat, and Web Admin Console (`#admin`) |
+| `hire/` | Hire Me page: services and live hiring ticket chat |
 | `worker/` | Zero-dependency Cloudflare Worker that bridges `/hire/` tickets two-way with Discord threads |
 | `styles.css` | Shared styles across pages (self-hosted Silkscreen + Press Start 2P fonts) |
 | `main.js` | Shared interactions: mobile menu, copy Discord tag, scroll reveal, scroll-spy nav, rubber-band overscroll, 3D skin viewer |

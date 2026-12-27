@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#0b0b0c" />
+<meta name="color-scheme" content="dark" />
+<title>Admin Panel &middot; Kerosene56</title>
+<link rel="icon" href="../img/head-flat.png" />
+<link rel="preload" href="../fonts/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin />
+<link rel="preload" href="../fonts/Silkscreen-Bold.ttf" as="font" type="font/ttf" crossorigin />
+<link rel="stylesheet" href="../styles.css?v=7" />
+<script src="../main.js?v=7" defer></script>
+<script src="../hire/config.js?v=7" defer></script>
+<script src="./admin.js?v=7" defer></script>
+</head>
+<body>
+<div class="page-loader" id="page-loader" aria-hidden="true">
+  <img class="loader-head" src="https://mc-heads.net/head/kerosene56/64" alt="" width="56" height="56" onerror="this.onerror=null;this.src='../img/head-3d.png'" />
+  <p class="loader-title">Loading Admin Panel...</p>
+  <div class="loader-bar"><span class="loader-fill"></span></div>
+</div>
+<noscript><style>.page-loader{display:none!important}</style></noscript>
+<div class="sky-stars" id="sky-stars" aria-hidden="true"></div>
+
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="../" aria-label="Kerosene home">
+      <img src="https://mc-heads.net/head/kerosene56/64" alt="" width="32" height="32" onerror="this.onerror=null;this.src='../img/head-3d.png'" />
+      <span>Kerosene<b>56</b></span>
+    </a>
+    <div class="bar-end">
+      <a class="btn sm ghost" href="../hire/">&larr; Public Hire Page</a>
+    </div>
+  </div>
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+</header>
+
+<div id="elastic">
+<main id="top">
+  <div class="wrap">
+    <div class="page-head" style="padding-bottom:18px">
+      <div class="hero-art" aria-hidden="true" style="background-image:url('../img/hero.png')"></div>
+      <div class="avail-row">
+        <span class="relay-pill" id="relay-status" data-state="checking"><i aria-hidden="true"></i><span id="relay-status-text">Checking Discord relay&hellip;</span></span>
+      </div>
+      <h1>Admin Panel</h1>
+      <p class="sub">Direct owner console for managing hiring tickets and chatting two-way with clients (synced with Discord).</p>
+    </div>
+
+    <section aria-label="Admin ticket console" style="padding-top:12px">
+      <div class="panel hire-panel">
+        <div id="admin-alert" class="alert-box err" hidden></div>
+
+        <!-- Admin Sign-In -->
+        <div id="admin-login-box">
+          <h2 class="px" style="font-size:18px;margin-bottom:6px">Sign In</h2>
+          <p style="color:var(--muted);font-size:14px;max-width:62ch;margin-bottom:18px">Enter your Cloudflare Discord Relay URL and <code>ADMIN_KEY</code> secret to unlock your hiring ticket inbox.</p>
+
+          <form id="admin-login-form" class="form-grid two-col">
+            <div class="field">
+              <label for="admin-relay-url">Cloudflare Worker Relay URL</label>
+              <input class="input" type="url" id="admin-relay-url" placeholder="https://kerosene56-hire-relay.yourname.workers.dev" required />
+            </div>
+            <div class="field">
+              <label for="admin-key-input">Admin Key <small>Worker ADMIN_KEY secret</small></label>
+              <input class="input" type="password" id="admin-key-input" placeholder="Enter your ADMIN_KEY..." required />
+            </div>
+            <div class="field span-2" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px">
+              <button class="btn cyan" type="submit" id="admin-connect-btn">Unlock Ticket Inbox &rarr;</button>
+              <span style="font-size:12px;color:var(--muted)">You can also answer directly inside Discord ticket threads using <code>!accept</code>, <code>!decline</code>, <code>!close</code>, <code>// private note</code>, or plain messages.</span>
+            </div>
+          </form>
+        </div>
+
+        <!-- Authenticated Admin Workspace -->
+        <div id="admin-workspace" hidden>
+          <div class="hub-top" style="padding-bottom:12px;border-bottom:2px solid var(--line);margin-bottom:16px">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+              <span class="px" style="font-size:14px;color:var(--cyan)">Ticket Inbox</span>
+              <span class="msg-badge" id="admin-channel-badge">#hiring-tickets</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <button type="button" class="btn sm ghost" id="admin-refresh-btn">Refresh Inbox</button>
+              <button type="button" class="btn sm ghost" id="admin-logout-btn">Sign Out</button>
+            </div>
+          </div>
+
+          <div class="filter-bar" id="admin-filter-bar" role="group" aria-label="Filter tickets by status">
+            <button class="filter-btn" type="button" data-admin-filter="ALL" aria-pressed="true">All</button>
+            <button class="filter-btn" type="button" data-admin-filter="OPEN" aria-pressed="false">Open</button>
+            <button class="filter-btn" type="button" data-admin-filter="ACCEPTED" aria-pressed="false">Accepted</button>
+            <button class="filter-btn" type="button" data-admin-filter="CLOSED" aria-pressed="false">Closed / Declined</button>
+          </div>
+
+          <div class="admin-grid">
+            <div>
+              <div class="inbox-list" id="admin-inbox-list" data-scrollable></div>
+            </div>
+
+            <div class="panel" style="padding:16px;background:#111115" id="admin-detail-pane">
+              <p id="admin-empty-hint" style="color:var(--muted);font-size:14px;padding:24px 8px;text-align:center">Select a ticket from the inbox to inspect details, update status, and chat.</p>
+
+              <div id="admin-ticket-detail" hidden>
+                <div class="ticket-head">
+                  <div>
+                    <div class="ticket-id-row">
+                      <span class="ticket-code" id="a-code">#K-0000</span>
+                      <span class="status-badge" id="a-status" data-status="OPEN">OPEN</span>
+                    </div>
+                    <p class="ticket-svc" id="a-service" style="margin-top:6px"></p>
+                  </div>
+                  <div class="ticket-actions">
+                    <button type="button" class="btn sm ghost" id="admin-copy-client-link">Copy Client Link</button>
+                  </div>
+                </div>
+
+                <div class="ticket-meta">
+                  <div class="meta-item"><span>Client</span><b id="a-name">&mdash;</b></div>
+                  <div class="meta-item"><span>Contact</span><b id="a-contact">&mdash;</b></div>
+                  <div class="meta-item"><span>Budget</span><b id="a-budget">&mdash;</b></div>
+                  <div class="meta-item"><span>Timeline</span><b id="a-timeline">&mdash;</b></div>
+                  <div class="meta-item"><span>Project</span><b id="a-project">&mdash;</b></div>
+                </div>
+
+                <div id="admin-intent-warn" class="alert-box warn" hidden style="margin-top:12px;margin-bottom:0">
+                  <span><b>Discord Bot Tip:</b> Enable <b>Message Content Intent</b> in Discord Developer Portal &rarr; Bot so plain replies typed inside Discord threads sync to the web chat.</span>
+                </div>
+
+                <div class="status-actions">
+                  <button type="button" class="btn sm green" data-set-status="ACCEPTED">&check; Accept</button>
+                  <button type="button" class="btn sm red" data-set-status="DECLINED">&times; Decline</button>
+                  <button type="button" class="btn sm ghost" data-set-status="CLOSED">Close Ticket</button>
+                  <button type="button" class="btn sm ghost" data-set-status="OPEN">Reopen</button>
+                </div>
+
+                <div class="chat-log" id="admin-chat-log" data-scrollable aria-live="polite"></div>
+
+                <form class="chat-compose" id="admin-reply-form">
+                  <textarea class="textarea" id="admin-reply-input" maxlength="2000" placeholder="Reply as Kerosene56 (syncs to client web ticket &amp; Discord thread)..."></textarea>
+                  <button class="btn cyan" type="submit" id="admin-send-btn">Send Reply</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
+  <span class="toast-ico" aria-hidden="true">&#10003;</span>
+  <div class="toast-text">
+    <b>Copied to clipboard!</b>
+    <span id="toast-msg">@ttvkerosene56</span>
+  </div>
+</div>
+</body>
+</html>
