@@ -3,7 +3,7 @@ main = "src/index.js"
 compatibility_date = "2025-01-01"
 
 [vars]
-SITE_HIRE_URL = "https://ttvkerosene56.github.io/ttvkerosene56/hire"
+SITE_HIRE_URL = "https://ttvkerosene56.github.io/hire"
 ALLOWED_ORIGINS = "https://ttvkerosene56.github.io,https://kerosene56.apps.bot-hosting.cloud"
 
 # Set secrets via Cloudflare Dashboard (Workers & Pages -> Settings -> Variables and Secrets)

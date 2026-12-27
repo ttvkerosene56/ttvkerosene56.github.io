@@ -14,7 +14,7 @@
  *   DISCORD_OWNER_ID    - Kerosene's Discord user ID (to @ping on new tickets)
  *   DISCORD_PUBLIC_KEY  - Discord Application Public Key (only if using Slash Commands)
  *   DISCORD_APP_ID      - Discord Application ID (only if registering Slash Commands)
- *   SITE_HIRE_URL       - Public URL to /hire/ (e.g. https://ttvkerosene56.github.io/ttvkerosene56/hire/)
+ *   SITE_HIRE_URL       - Public URL to /hire/ (e.g. https://ttvkerosene56.github.io/hire/)
  *   ALLOWED_ORIGINS     - Comma-separated allowed CORS origins (defaults to * if unset)
  */
 
@@ -181,7 +181,7 @@ function buildThreadName(status, code, serviceLabel, clientName) {
   return raw.slice(0, 98);
 }
 
-function buildStarterEmbed({ code, status, name, contact, project, serviceLabel, budget, timeline, details, ticketUrl }) {
+function buildStarterEmbed({ code, status, name, contact, project, serviceLabel, budget, timeline, details, ticketUrl, adminUrl }) {
   const meta = STATUS_META[status] || STATUS_META.OPEN;
   const fields = [
     { name: 'Client', value: name || 'Unknown', inline: true },
@@ -195,7 +195,10 @@ function buildStarterEmbed({ code, status, name, contact, project, serviceLabel,
     fields.push({ name: 'Server / Project', value: project, inline: false });
   }
   if (ticketUrl) {
-    fields.push({ name: 'Live Ticket Link', value: `[Open Web Ticket](${ticketUrl})`, inline: false });
+    const links = adminUrl
+      ? `[Open Web Ticket](${ticketUrl}) · [Admin Panel](${adminUrl})`
+      : `[Open Web Ticket](${ticketUrl})`;
+    fields.push({ name: 'Live Ticket Link', value: links, inline: false });
   }
   return {
     author: { name: 'KEROSENE56 · HIRING REQUEST' },
@@ -717,6 +720,7 @@ async function handleCreateTicket(request, env, cors) {
   const ticketUrl = baseHireUrl
     ? `${baseHireUrl}/?ticket=${encodeURIComponent(thread.id)}&key=${encodeURIComponent(accessKey)}`
     : '';
+  const adminUrl = baseHireUrl ? baseHireUrl.replace(/\/hire$/i, '/adminpanel/') : '';
 
   const finalEmbed = buildStarterEmbed({
     code,
@@ -729,6 +733,7 @@ async function handleCreateTicket(request, env, cors) {
     timeline,
     details,
     ticketUrl,
+    adminUrl,
   });
 
   if (isForum && ticketUrl && starterMessageId) {

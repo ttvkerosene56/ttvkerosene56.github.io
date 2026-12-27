@@ -39,7 +39,7 @@ No external database or 24/7 VPS is needed:
    - `TICKET_SECRET` *(Secret)* — any long random string (signs client ticket links)
    - `ADMIN_KEY` *(Secret)* — password you'll use to sign into `/adminpanel/`
    - `DISCORD_OWNER_ID` *(Text, optional)* — your Discord user ID for `@pings`
-   - `SITE_HIRE_URL` *(Text)* — `https://ttvkerosene56.github.io/ttvkerosene56/hire`
+   - `SITE_HIRE_URL` *(Text)* — `https://ttvkerosene56.github.io/hire`
 5. Copy your Worker URL (e.g. `https://kerosene56-hire-relay.<your-subdomain>.workers.dev`) and set `relayUrl` in [`../hire/config.js`](../hire/config.js).
 
 ### Option B — Deploy via Wrangler CLI
