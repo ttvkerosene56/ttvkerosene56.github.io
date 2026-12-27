@@ -22,10 +22,10 @@
 <link rel="preload" href="../fonts/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin />
 <link rel="preload" href="../fonts/Silkscreen-Bold.ttf" as="font" type="font/ttf" crossorigin />
 <link rel="preload" href="../fonts/JetBrainsMono-Medium.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="../styles.css?v=10" />
-<script src="../main.js?v=10" defer></script>
-<script src="../hire/config.js?v=10" defer></script>
-<script src="./admin.js?v=10" defer></script>
+<link rel="stylesheet" href="../styles.css?v=12" />
+<script src="../main.js?v=12" defer></script>
+<script src="../hire/config.js?v=12" defer></script>
+<script src="./admin.js?v=12" defer></script>
 </head>
 <body>
 <div class="page-loader" id="page-loader" aria-hidden="true">
@@ -102,64 +102,95 @@
             </div>
           </div>
 
-          <div class="filter-bar" id="admin-filter-bar" role="group" aria-label="Filter tickets by status">
-            <button class="filter-btn" type="button" data-admin-filter="ALL" aria-pressed="true">All</button>
-            <button class="filter-btn" type="button" data-admin-filter="OPEN" aria-pressed="false">Open</button>
-            <button class="filter-btn" type="button" data-admin-filter="ACCEPTED" aria-pressed="false">Accepted</button>
-            <button class="filter-btn" type="button" data-admin-filter="CLOSED" aria-pressed="false">Closed / Declined</button>
+          <!-- Commission Availability Switcher -->
+          <div class="panel admin-avail-bar" id="admin-avail-bar">
+            <div class="admin-avail-row" style="justify-content:space-between">
+              <span class="px" style="font-size:12px;color:var(--gold)">Commission Status</span>
+              <span class="avail-pill" id="admin-avail-preview" data-state="OPEN"><i aria-hidden="true"></i><span id="admin-avail-preview-label">Open for Commissions</span></span>
+            </div>
+            <div class="admin-avail-row">
+              <button type="button" class="filter-btn" data-avail-state="OPEN" aria-pressed="true">Open</button>
+              <button type="button" class="filter-btn" data-avail-state="LIMITED" aria-pressed="false">Limited Slots</button>
+              <button type="button" class="filter-btn" data-avail-state="BUSY" aria-pressed="false">Busy / Closed</button>
+              <input class="input" type="text" id="admin-avail-note" maxlength="140" placeholder="Optional short note (e.g. 2 plugin slots left)..." style="flex:1;min-width:200px" />
+              <button type="button" class="btn sm cyan" id="admin-avail-save">Save Status</button>
+            </div>
           </div>
 
-          <div class="admin-grid">
-            <div>
-              <div class="inbox-list" id="admin-inbox-list" data-scrollable></div>
+          <!-- Workspace Mode Switcher: Tickets vs Vouches -->
+          <div class="admin-section-tabs" role="tablist" aria-label="Admin sections">
+            <button type="button" class="filter-btn" role="tab" data-admin-section="tickets" aria-selected="true" aria-pressed="true">Tickets</button>
+            <button type="button" class="filter-btn" role="tab" data-admin-section="vouches" aria-selected="false" aria-pressed="false">Client Vouches <span class="count" id="admin-vouches-count">0</span></button>
+          </div>
+
+          <div id="admin-tickets-view">
+            <div class="filter-bar" id="admin-filter-bar" role="group" aria-label="Filter tickets by status">
+              <button class="filter-btn" type="button" data-admin-filter="ALL" aria-pressed="true">All</button>
+              <button class="filter-btn" type="button" data-admin-filter="OPEN" aria-pressed="false">Open</button>
+              <button class="filter-btn" type="button" data-admin-filter="ACCEPTED" aria-pressed="false">Accepted</button>
+              <button class="filter-btn" type="button" data-admin-filter="CLOSED" aria-pressed="false">Closed / Declined</button>
             </div>
 
-            <div class="panel admin-detail" id="admin-detail-pane">
-              <p id="admin-empty-hint" style="color:var(--muted);font-size:14px;font-weight:500;padding:24px 8px;text-align:center">Select a ticket from the inbox to inspect details, update status, and chat.</p>
+            <div class="admin-grid">
+              <div>
+                <div class="inbox-list" id="admin-inbox-list" data-scrollable></div>
+              </div>
 
-              <div id="admin-ticket-detail" hidden>
-                <div class="ticket-head">
-                  <div>
-                    <div class="ticket-id-row">
-                      <span class="ticket-code" id="a-code">#K-0000</span>
-                      <span class="status-badge" id="a-status" data-status="OPEN">Status: OPEN</span>
+              <div class="panel admin-detail" id="admin-detail-pane">
+                <p id="admin-empty-hint" style="color:var(--muted);font-size:14px;font-weight:500;padding:24px 8px;text-align:center">Select a ticket from the inbox to inspect details, update status, and chat.</p>
+
+                <div id="admin-ticket-detail" hidden>
+                  <div class="ticket-head">
+                    <div>
+                      <div class="ticket-id-row">
+                        <span class="ticket-code" id="a-code">#K-0000</span>
+                        <span class="status-badge" id="a-status" data-status="OPEN">Status: OPEN</span>
+                      </div>
+                      <p class="ticket-svc" id="a-service" style="margin-top:6px"></p>
                     </div>
-                    <p class="ticket-svc" id="a-service" style="margin-top:6px"></p>
+                    <div class="ticket-actions">
+                      <button type="button" class="btn sm ghost" id="admin-copy-client-link">Copy Client Link</button>
+                    </div>
                   </div>
-                  <div class="ticket-actions">
-                    <button type="button" class="btn sm ghost" id="admin-copy-client-link">Copy Client Link</button>
+
+                  <div class="ticket-meta">
+                    <div class="meta-item"><span>Client</span><b id="a-name">&mdash;</b></div>
+                    <div class="meta-item"><span>Contact</span><b id="a-contact">&mdash;</b></div>
+                    <div class="meta-item"><span>Budget</span><b id="a-budget">&mdash;</b></div>
+                    <div class="meta-item"><span>Timeline</span><b id="a-timeline">&mdash;</b></div>
+                    <div class="meta-item"><span>Project</span><b id="a-project">&mdash;</b></div>
                   </div>
+
+                  <div id="admin-intent-warn" class="alert-box warn" role="status" hidden style="margin-top:12px;margin-bottom:0">
+                    <span><b>Notice — Discord Bot Tip:</b> Enable <b>Message Content Intent</b> in Discord Developer Portal &rarr; Bot so plain replies typed inside Discord threads sync to the web chat.</span>
+                  </div>
+
+                  <div class="status-actions">
+                    <button type="button" class="btn sm green" data-set-status="ACCEPTED">&check; Accept</button>
+                    <button type="button" class="btn sm red" data-set-status="DECLINED">&times; Decline</button>
+                    <button type="button" class="btn sm ghost" data-set-status="CLOSED">Close Ticket</button>
+                    <button type="button" class="btn sm ghost" data-set-status="OPEN">Reopen</button>
+                  </div>
+
+                  <div class="chat-log" id="admin-chat-log" data-scrollable aria-live="polite"></div>
+
+                  <form class="chat-compose" id="admin-reply-form" novalidate>
+                    <label class="sr-only" for="admin-reply-input">Reply as Kerosene56</label>
+                    <textarea class="textarea" id="admin-reply-input" maxlength="2000" placeholder="Reply as Kerosene56 (syncs to client web ticket &amp; Discord thread)..." aria-describedby="err-admin-reply"></textarea>
+                    <button class="btn cyan" type="submit" id="admin-send-btn">Send Reply</button>
+                  </form>
+                  <p class="field-err" id="err-admin-reply" role="alert" hidden style="margin-top:8px"></p>
                 </div>
-
-                <div class="ticket-meta">
-                  <div class="meta-item"><span>Client</span><b id="a-name">&mdash;</b></div>
-                  <div class="meta-item"><span>Contact</span><b id="a-contact">&mdash;</b></div>
-                  <div class="meta-item"><span>Budget</span><b id="a-budget">&mdash;</b></div>
-                  <div class="meta-item"><span>Timeline</span><b id="a-timeline">&mdash;</b></div>
-                  <div class="meta-item"><span>Project</span><b id="a-project">&mdash;</b></div>
-                </div>
-
-                <div id="admin-intent-warn" class="alert-box warn" role="status" hidden style="margin-top:12px;margin-bottom:0">
-                  <span><b>Notice — Discord Bot Tip:</b> Enable <b>Message Content Intent</b> in Discord Developer Portal &rarr; Bot so plain replies typed inside Discord threads sync to the web chat.</span>
-                </div>
-
-                <div class="status-actions">
-                  <button type="button" class="btn sm green" data-set-status="ACCEPTED">&check; Accept</button>
-                  <button type="button" class="btn sm red" data-set-status="DECLINED">&times; Decline</button>
-                  <button type="button" class="btn sm ghost" data-set-status="CLOSED">Close Ticket</button>
-                  <button type="button" class="btn sm ghost" data-set-status="OPEN">Reopen</button>
-                </div>
-
-                <div class="chat-log" id="admin-chat-log" data-scrollable aria-live="polite"></div>
-
-                <form class="chat-compose" id="admin-reply-form" novalidate>
-                  <label class="sr-only" for="admin-reply-input">Reply as Kerosene56</label>
-                  <textarea class="textarea" id="admin-reply-input" maxlength="2000" placeholder="Reply as Kerosene56 (syncs to client web ticket &amp; Discord thread)..." aria-describedby="err-admin-reply"></textarea>
-                  <button class="btn cyan" type="submit" id="admin-send-btn">Send Reply</button>
-                </form>
-                <p class="field-err" id="err-admin-reply" role="alert" hidden style="margin-top:8px"></p>
               </div>
             </div>
+          </div>
+
+          <div id="admin-vouches-view" hidden>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap">
+              <p style="color:var(--text-2);font-size:14px;font-weight:500;margin:0">Hide or delete any vouch submitted on <code>/hire/</code>. Stored in Discord <code>#hire-vouches</code>.</p>
+              <button type="button" class="btn sm ghost" id="admin-refresh-vouches">Refresh Vouches</button>
+            </div>
+            <div class="vouch-grid" id="admin-vouches-list"></div>
           </div>
         </div>
       </div>

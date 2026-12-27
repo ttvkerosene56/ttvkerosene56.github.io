@@ -356,21 +356,91 @@
   }
 
   /* ==========================================================================
-     Twitch Live Status Banner (landing page)
+     Relay-powered Widgets: Twitch Live + Player, Availability Pill, Content Feed
      ========================================================================== */
+  const RELAY_BASE = 'https://kerosene56-hire-relay.kerosene56.workers.dev';
+
+  // 1. Live Commission Availability Pill (works on landing page + /hire/)
+  const availPills = document.querySelectorAll('[data-avail-pill]');
+  if (availPills.length) {
+    fetch(`${RELAY_BASE}/api/availability`, { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (!data || !data.ok) return;
+        const state = data.state || 'OPEN';
+        const label = data.label || 'Open for Commissions';
+        const note = data.note || '';
+        availPills.forEach(pill => {
+          pill.dataset.state = state;
+          const lbl = pill.querySelector('[data-avail-label]');
+          if (lbl) lbl.textContent = label;
+          if (note) pill.title = note;
+        });
+        const noteEl = document.getElementById('avail-note-text');
+        if (noteEl && note) noteEl.textContent = note;
+      })
+      .catch(() => {});
+  }
+
+  // 2. Twitch Live Banner + Inline Stream Player Drawer
   const liveBanner = document.getElementById('twitch-live-banner');
   const liveTitleEl = document.getElementById('twitch-live-title');
+  const liveLinkEl = document.getElementById('twitch-live-link');
+  const liveExtEl = document.getElementById('twitch-live-ext');
+  const embedToggle = document.getElementById('twitch-embed-toggle');
+  const embedDrawer = document.getElementById('twitch-embed-drawer');
+  const embedClose = document.getElementById('twitch-embed-close');
+  const embedMount = document.getElementById('twitch-embed-mount');
+
   if (liveBanner && liveTitleEl) {
-    const LIVE_ENDPOINT = 'https://kerosene56-hire-relay.kerosene56.workers.dev/api/twitch/live';
     const topLiveLink = document.querySelector('.topbar .live');
+    let liveChannel = 'ttvkerosene56';
+    let playerOpen = false;
+
+    function buildTwitchParents() {
+      const hosts = new Set(['ttvkerosene56.github.io', 'kerosene56.apps.bot-hosting.cloud']);
+      if (location.hostname) hosts.add(location.hostname);
+      return Array.from(hosts).map(h => `parent=${encodeURIComponent(h)}`).join('&');
+    }
+
+    function setPlayerOpen(open) {
+      if (!embedDrawer || !embedMount || !embedToggle) return;
+      playerOpen = open;
+      embedDrawer.hidden = !open;
+      embedToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      embedToggle.textContent = open ? 'Hide Stream' : 'Watch Here';
+      if (open) {
+        const parents = buildTwitchParents();
+        const ch = encodeURIComponent(liveChannel);
+        embedMount.innerHTML =
+          `<div class="live-embed-player">` +
+          `<iframe src="https://player.twitch.tv/?channel=${ch}&${parents}&muted=false" allowfullscreen title="Kerosene56 Twitch stream"></iframe>` +
+          `</div>` +
+          `<div class="live-embed-chat">` +
+          `<iframe src="https://www.twitch.tv/embed/${ch}/chat?darkpopout&${parents}" title="Kerosene56 Twitch chat"></iframe>` +
+          `</div>`;
+      } else {
+        embedMount.innerHTML = '';
+      }
+    }
+
+    if (embedToggle) {
+      embedToggle.addEventListener('click', () => setPlayerOpen(!playerOpen));
+    }
+    if (embedClose) {
+      embedClose.addEventListener('click', () => setPlayerOpen(false));
+    }
 
     async function refreshTwitchLive() {
       try {
-        const res = await fetch(LIVE_ENDPOINT, { cache: 'no-store' });
+        const res = await fetch(`${RELAY_BASE}/api/twitch/live`, { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         if (data && data.live) {
-          liveBanner.href = data.url || 'https://twitch.tv/ttvkerosene56';
+          liveChannel = data.channel || 'ttvkerosene56';
+          const url = data.url || 'https://twitch.tv/ttvkerosene56';
+          if (liveLinkEl) liveLinkEl.href = url;
+          if (liveExtEl) liveExtEl.href = url;
           liveTitleEl.textContent = data.title || 'Live on Twitch';
           liveBanner.hidden = false;
           if (topLiveLink) {
@@ -378,6 +448,7 @@
             topLiveLink.setAttribute('aria-label', 'Watch Kerosene56 live on Twitch');
           }
         } else {
+          if (playerOpen) setPlayerOpen(false);
           liveBanner.hidden = true;
           if (topLiveLink) {
             topLiveLink.innerHTML = '<i aria-hidden="true"></i>Twitch';
@@ -391,5 +462,108 @@
 
     refreshTwitchLive();
     setInterval(refreshTwitchLive, 90000);
+  }
+
+  // 3. YouTube & Twitch Clips Auto-Feed
+  const feedBlock = document.getElementById('content-feed-block');
+  const feedGrid = document.getElementById('content-feed-grid');
+  const feedFilterBar = document.getElementById('feed-filter-bar');
+  if (feedBlock && feedGrid) {
+    let allItems = [];
+    let activeFeedFilter = 'all';
+
+    function formatShortDate(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
+
+    function renderFeed() {
+      const filtered = activeFeedFilter === 'all'
+        ? allItems.slice(0, 4)
+        : allItems.filter(i => i.platform === activeFeedFilter).slice(0, 4);
+
+      feedGrid.innerHTML = '';
+      filtered.forEach(item => {
+        const a = document.createElement('a');
+        a.className = 'panel feed-card';
+        a.href = item.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+
+        const thumbWrap = document.createElement('div');
+        thumbWrap.className = 'feed-thumb';
+
+        if (item.thumbnail) {
+          const img = document.createElement('img');
+          img.src = item.thumbnail;
+          img.alt = '';
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          thumbWrap.appendChild(img);
+        }
+
+        const badge = document.createElement('span');
+        badge.className = `feed-badge ${item.platform}`;
+        badge.textContent = item.platform === 'youtube' ? 'YouTube' : 'Twitch Clip';
+        thumbWrap.appendChild(badge);
+
+        const body = document.createElement('div');
+        body.className = 'feed-body';
+
+        const title = document.createElement('div');
+        title.className = 'feed-title';
+        title.textContent = item.title;
+
+        const meta = document.createElement('div');
+        meta.className = 'feed-meta';
+        const parts = [];
+        if (item.platform === 'twitch' && typeof item.views === 'number') {
+          parts.push(`${item.views.toLocaleString()} views`);
+        }
+        const dateStr = formatShortDate(item.publishedAt);
+        if (dateStr) parts.push(dateStr);
+        meta.textContent = parts.join(' · ') || (item.platform === 'youtube' ? 'YouTube' : 'Twitch');
+
+        body.appendChild(title);
+        body.appendChild(meta);
+        a.appendChild(thumbWrap);
+        a.appendChild(body);
+        feedGrid.appendChild(a);
+      });
+    }
+
+    if (feedFilterBar) {
+      feedFilterBar.addEventListener('click', e => {
+        const btn = e.target.closest('[data-feed-filter]');
+        if (!btn) return;
+        activeFeedFilter = btn.dataset.feedFilter || 'all';
+        feedFilterBar.querySelectorAll('[data-feed-filter]').forEach(b => {
+          b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+        });
+        renderFeed();
+      });
+    }
+
+    fetch(`${RELAY_BASE}/api/content/feed`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (!data || !data.ok) return;
+        const yt = Array.isArray(data.youtube) ? data.youtube : [];
+        const clips = Array.isArray(data.clips) ? data.clips : [];
+        // Interleave YouTube + Twitch clips so "All" shows both platforms
+        const merged = [];
+        const maxLen = Math.max(yt.length, clips.length);
+        for (let i = 0; i < maxLen; i++) {
+          if (yt[i]) merged.push(yt[i]);
+          if (clips[i]) merged.push(clips[i]);
+        }
+        if (!merged.length) return;
+        allItems = merged;
+        renderFeed();
+        feedBlock.hidden = false;
+      })
+      .catch(() => {});
   }
 })();

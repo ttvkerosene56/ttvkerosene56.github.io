@@ -17,6 +17,7 @@
 
 const TOKEN = (process.env.DISCORD_BOT_TOKEN || '').trim();
 const ADMIN_KEY = (process.env.ADMIN_KEY || '').trim();
+const OWNER_ID = (process.env.DISCORD_OWNER_ID || '1479930044263432336').trim();
 const RELAY_URL = (process.env.RELAY_URL || 'https://kerosene56-hire-relay.kerosene56.workers.dev').replace(/\/+$/, '');
 const SITE_URL = (process.env.SITE_URL || 'https://ttvkerosene56.github.io').replace(/\/+$/, '');
 
@@ -106,10 +107,43 @@ async function handleBangCommand(msg) {
       '`!decline [message]` — Decline the ticket',
       '`!close [message]` — Close & lock the ticket thread',
       '`!reopen [message]` — Reopen the ticket',
+      '`!status open|limited|busy [note]` — Update commission availability badge on the site',
       '`// note` — Private staff note (hidden from client)',
       `Hire Page: ${SITE_URL}/hire/ · Admin Panel: ${SITE_URL}/adminpanel/`,
     ];
     await replyToMessage(msg.channel_id, msg.id, lines.join('\n'));
+    return;
+  }
+
+  const statusCmd = raw.match(/^!status\s+(open|available|limited|few|busy|closed|full)(?:\s+([\s\S]*))?$/i);
+  if (statusCmd) {
+    if (OWNER_ID && String(msg.author?.id || '') !== OWNER_ID) {
+      await replyToMessage(msg.channel_id, msg.id, 'Only Kerosene can change commission status.');
+      return;
+    }
+    if (!ADMIN_KEY) return;
+    const state = statusCmd[1].toUpperCase();
+    const note = (statusCmd[2] || '').trim();
+    try {
+      const res = await fetch(`${RELAY_URL}/api/admin/availability`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${ADMIN_KEY}`,
+        },
+        body: JSON.stringify({ state, note }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        await replyToMessage(msg.channel_id, msg.id, `Could not update status (${data.error || res.status}).`);
+        return;
+      }
+      const emoji = data.state === 'OPEN' ? '🟢' : data.state === 'LIMITED' ? '🟡' : '🔴';
+      await reactToMessage(msg.channel_id, msg.id, emoji);
+      await replyToMessage(msg.channel_id, msg.id, `${emoji} Site commission status set to **${data.label}** — ${data.note}`);
+    } catch (err) {
+      console.error('[bot] Error updating availability:', err.message);
+    }
     return;
   }
 

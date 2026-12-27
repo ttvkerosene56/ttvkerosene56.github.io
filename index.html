@@ -23,7 +23,7 @@
 <link rel="preload" href="./fonts/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin />
 <link rel="preload" href="./fonts/Silkscreen-Bold.ttf" as="font" type="font/ttf" crossorigin />
 <link rel="preload" href="./fonts/JetBrainsMono-Medium.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="./styles.css?v=11" />
+<link rel="stylesheet" href="./styles.css?v=12" />
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -40,7 +40,7 @@
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/skinview3d@3.4.1/bundles/skinview3d.bundle.js" defer></script>
-<script src="./main.js?v=11" defer></script>
+<script src="./main.js?v=12" defer></script>
 </head>
 <body>
 <div class="page-loader" id="page-loader" aria-hidden="true">
@@ -82,7 +82,13 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-art" aria-hidden="true"></div>
       <div class="hero-copy">
-        <p class="tag"><i aria-hidden="true"></i>Minecraft Creator &middot; Streamer</p>
+        <div class="hero-badges">
+          <p class="tag"><i aria-hidden="true"></i>Minecraft Creator &middot; Streamer</p>
+          <a class="avail-pill" data-avail-pill data-state="OPEN" href="./hire/">
+            <i aria-hidden="true"></i>
+            <span data-avail-label>Open for Commissions</span>
+          </a>
+        </div>
         <h1 id="hero-title">Kerosene</h1>
         <p class="handle mono">@kerosene56 &middot; ttvkerosene56</p>
         <p class="lead">Minecraft streamer and content creator, server developer, and Discord moderator. I help Minecraft communities grow and stay safe.</p>
@@ -112,11 +118,25 @@
       </div>
     </section>
 
-    <a class="live-banner" id="twitch-live-banner" href="https://twitch.tv/ttvkerosene56" target="_blank" rel="noopener noreferrer" hidden>
-      <span class="live-banner-dot" aria-hidden="true"></span>
-      <span class="live-banner-text"><strong class="live-banner-label">LIVE:</strong><span id="twitch-live-title"></span></span>
-      <span class="live-banner-go" aria-hidden="true">Watch &rarr;</span>
-    </a>
+    <div class="live-banner-wrap" id="twitch-live-banner" hidden>
+      <div class="live-banner" role="region" aria-label="Twitch live stream">
+        <span class="live-banner-dot" aria-hidden="true"></span>
+        <a class="live-banner-text" id="twitch-live-link" href="https://twitch.tv/ttvkerosene56" target="_blank" rel="noopener noreferrer">
+          <strong class="live-banner-label">LIVE:</strong><span id="twitch-live-title"></span>
+        </a>
+        <div class="live-banner-actions">
+          <button type="button" class="live-banner-btn" id="twitch-embed-toggle" aria-expanded="false" aria-controls="twitch-embed-drawer">Watch Here</button>
+          <a class="live-banner-go" id="twitch-live-ext" href="https://twitch.tv/ttvkerosene56" target="_blank" rel="noopener noreferrer">Twitch &rarr;</a>
+        </div>
+      </div>
+      <div class="panel live-drawer" id="twitch-embed-drawer" hidden>
+        <div class="live-drawer-head">
+          <span class="px" style="font-size:12px;color:var(--red)">Live on Twitch &middot; ttvkerosene56</span>
+          <button type="button" class="btn sm ghost" id="twitch-embed-close">Hide Stream</button>
+        </div>
+        <div class="live-embed-grid" id="twitch-embed-mount"></div>
+      </div>
+    </div>
 
     <section id="experience" aria-labelledby="xp-title">
       <div class="sec-head"><span class="num">01</span><h2 id="xp-title">Experience</h2></div>
@@ -221,6 +241,18 @@
           <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16.6 2h-3.4v13.4a2.9 2.9 0 1 1-2-2.8V9.2a6.3 6.3 0 1 0 5.4 6.2V8.6a8 8 0 0 0 4.6 1.5V6.7a4.6 4.6 0 0 1-4.6-4.7Z"/></svg></span>
           <span><b>TikTok</b><small>@ttvkerosene56</small></span><span class="go" aria-hidden="true">&rarr;</span>
         </a>
+      </div>
+
+      <div class="feed-block" id="content-feed-block" hidden>
+        <div class="feed-head">
+          <p class="group-label" style="margin:0">Latest Videos &amp; Clips</p>
+          <div class="filter-bar" id="feed-filter-bar" role="group" aria-label="Filter videos and clips" style="margin:0">
+            <button class="filter-btn" type="button" data-feed-filter="all" aria-pressed="true">All</button>
+            <button class="filter-btn" type="button" data-feed-filter="youtube" aria-pressed="false">YouTube</button>
+            <button class="filter-btn" type="button" data-feed-filter="twitch" aria-pressed="false">Twitch Clips</button>
+          </div>
+        </div>
+        <div class="feed-grid" id="content-feed-grid"></div>
       </div>
     </section>
 

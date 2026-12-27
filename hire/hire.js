@@ -691,9 +691,224 @@
     }
   });
 
+  /* --------------------------------------------------- Client Vouches (no ticket required) */
+  const vouchListEl = document.getElementById('vouch-list');
+  const vouchScoreEl = document.getElementById('vouch-score');
+  const vouchAvgStarsEl = document.getElementById('vouch-avg-stars');
+  const vouchAvgTextEl = document.getElementById('vouch-avg-text');
+  const vouchForm = document.getElementById('vouch-form');
+  const vouchAlert = document.getElementById('vouch-alert');
+  const vouchAuthorEl = document.getElementById('v-author');
+  const vouchRoleEl = document.getElementById('v-role');
+  const vouchServiceEl = document.getElementById('v-service');
+  const vouchRatingEl = document.getElementById('v-rating');
+  const vouchQuoteEl = document.getElementById('v-quote');
+  const vouchCharCount = document.getElementById('v-char-count');
+  const vouchSubmitBtn = document.getElementById('submit-vouch-btn');
+  const starPicker = document.getElementById('v-star-picker');
+
+  function showVouchAlert(msg, kind = 'err') {
+    if (!vouchAlert) return;
+    if (!msg) {
+      vouchAlert.hidden = true;
+      vouchAlert.textContent = '';
+      return;
+    }
+    const prefix = kind === 'ok' ? 'Notice: ' : 'Error: ';
+    vouchAlert.className = `alert-box ${kind}`;
+    vouchAlert.textContent = msg.startsWith(prefix) ? msg : prefix + msg;
+    vouchAlert.hidden = false;
+  }
+
+  function renderVouches(list, avg, count) {
+    if (!vouchListEl) return;
+    vouchListEl.innerHTML = '';
+    if (!list || !list.length) {
+      const p = document.createElement('p');
+      p.style.cssText = 'color:var(--muted);font-size:14px;font-weight:500';
+      p.textContent = 'No vouches yet — be the first past employer or client to leave one below.';
+      vouchListEl.appendChild(p);
+      if (vouchScoreEl) vouchScoreEl.hidden = true;
+      return;
+    }
+
+    if (vouchScoreEl && vouchAvgStarsEl && vouchAvgTextEl) {
+      const rounded = Math.round(avg || 5);
+      vouchAvgStarsEl.textContent = '★'.repeat(rounded) + '☆'.repeat(5 - rounded);
+      vouchAvgTextEl.textContent = `${Number(avg || 5).toFixed(1)} / 5 (${count} ${count === 1 ? 'vouch' : 'vouches'})`;
+      vouchScoreEl.hidden = false;
+    }
+
+    list.forEach(v => {
+      const card = document.createElement('article');
+      card.className = 'panel vouch-card';
+
+      const head = document.createElement('div');
+      head.className = 'vouch-head';
+
+      const who = document.createElement('div');
+      const author = document.createElement('div');
+      author.className = 'vouch-author';
+      author.textContent = v.author;
+      const role = document.createElement('div');
+      role.className = 'vouch-role';
+      role.textContent = v.role;
+      who.appendChild(author);
+      who.appendChild(role);
+
+      const stars = document.createElement('span');
+      stars.className = 'vouch-stars';
+      stars.setAttribute('aria-label', `${v.rating} out of 5 stars`);
+      stars.textContent = '★'.repeat(v.rating) + '☆'.repeat(5 - v.rating);
+
+      head.appendChild(who);
+      head.appendChild(stars);
+
+      const quote = document.createElement('p');
+      quote.className = 'vouch-quote';
+      quote.textContent = `“${v.quote}”`;
+
+      const foot = document.createElement('div');
+      foot.className = 'vouch-foot';
+      const svc = document.createElement('span');
+      svc.textContent = v.service || 'Verified Vouch';
+      const dt = document.createElement('span');
+      if (v.createdAt) {
+        const d = new Date(v.createdAt);
+        if (!Number.isNaN(d.getTime())) {
+          dt.textContent = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+      }
+      foot.appendChild(svc);
+      foot.appendChild(dt);
+
+      card.appendChild(head);
+      card.appendChild(quote);
+      card.appendChild(foot);
+      vouchListEl.appendChild(card);
+    });
+  }
+
+  async function loadVouches() {
+    if (!vouchListEl || !relayUrl) return;
+    try {
+      const res = await fetch(`${relayUrl}/api/vouches`, { cache: 'no-store' });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        renderVouches(data.vouches || [], data.averageRating || 0, data.count || 0);
+      }
+    } catch {
+      if (vouchListEl) {
+        vouchListEl.innerHTML = '<p style="color:var(--muted);font-size:14px;font-weight:500">Could not load vouches right now.</p>';
+      }
+    }
+  }
+
+  if (starPicker && vouchRatingEl) {
+    starPicker.addEventListener('click', e => {
+      const btn = e.target.closest('[data-star]');
+      if (!btn) return;
+      const val = parseInt(btn.dataset.star, 10) || 5;
+      vouchRatingEl.value = String(val);
+      starPicker.querySelectorAll('[data-star]').forEach(b => {
+        const n = parseInt(b.dataset.star, 10);
+        b.classList.toggle('active', n <= val);
+        b.setAttribute('aria-checked', n === val ? 'true' : 'false');
+      });
+    });
+  }
+
+  if (vouchQuoteEl && vouchCharCount) {
+    vouchQuoteEl.addEventListener('input', () => {
+      vouchCharCount.textContent = String(vouchQuoteEl.value.length);
+      setFieldError(vouchQuoteEl, 'err-v-quote', '');
+    });
+  }
+  if (vouchAuthorEl) vouchAuthorEl.addEventListener('input', () => setFieldError(vouchAuthorEl, 'err-v-author', ''));
+  if (vouchRoleEl) vouchRoleEl.addEventListener('input', () => setFieldError(vouchRoleEl, 'err-v-role', ''));
+
+  if (vouchForm) {
+    vouchForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      showVouchAlert('');
+      setFieldError(vouchAuthorEl, 'err-v-author', '');
+      setFieldError(vouchRoleEl, 'err-v-role', '');
+      setFieldError(vouchQuoteEl, 'err-v-quote', '');
+
+      const author = (vouchAuthorEl?.value || '').trim();
+      const role = (vouchRoleEl?.value || '').trim();
+      const service = (vouchServiceEl?.value || '').trim();
+      const rating = parseInt(vouchRatingEl?.value || '5', 10) || 5;
+      const quote = (vouchQuoteEl?.value || '').trim();
+      const website_url = (document.getElementById('v-website')?.value || '').trim();
+
+      let firstBad = null;
+      if (author.length < 2) {
+        setFieldError(vouchAuthorEl, 'err-v-author', 'Enter your name or Discord tag (at least 2 characters).');
+        firstBad = firstBad || vouchAuthorEl;
+      }
+      if (role.length < 2) {
+        setFieldError(vouchRoleEl, 'err-v-role', 'Enter your server name or role (e.g. Owner @ CrystalPvP).');
+        firstBad = firstBad || vouchRoleEl;
+      }
+      if (quote.length < 10) {
+        setFieldError(vouchQuoteEl, 'err-v-quote', 'Write a short vouch of at least 10 characters.');
+        firstBad = firstBad || vouchQuoteEl;
+      }
+      if (firstBad) {
+        showVouchAlert('Fix the highlighted fields below before posting your vouch.', 'err');
+        firstBad.focus();
+        return;
+      }
+
+      if (!relayUrl) {
+        showVouchAlert('Relay URL is not configured yet.', 'err');
+        return;
+      }
+
+      if (vouchSubmitBtn) {
+        vouchSubmitBtn.disabled = true;
+        vouchSubmitBtn.textContent = 'Posting...';
+      }
+
+      try {
+        const res = await fetch(`${relayUrl}/api/vouches`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ author, role, service, rating, quote, website_url }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showVouchAlert(data.error || `Could not post vouch (HTTP ${res.status}).`, 'err');
+          return;
+        }
+        vouchForm.reset();
+        if (vouchRatingEl) vouchRatingEl.value = '5';
+        if (vouchCharCount) vouchCharCount.textContent = '0';
+        if (starPicker) {
+          starPicker.querySelectorAll('[data-star]').forEach(b => {
+            const n = parseInt(b.dataset.star, 10);
+            b.classList.add('active');
+            b.setAttribute('aria-checked', n === 5 ? 'true' : 'false');
+          });
+        }
+        showVouchAlert('Thanks! Your vouch is now live above.', 'ok');
+        await loadVouches();
+      } catch {
+        showVouchAlert('Could not reach the server. Please try again in a moment.', 'err');
+      } finally {
+        if (vouchSubmitBtn) {
+          vouchSubmitBtn.disabled = false;
+          vouchSubmitBtn.textContent = 'Post Vouch →';
+        }
+      }
+    });
+  }
+
   /* --------------------------------------------------- Initial Boot */
   (async function init() {
     renderSavedTicketsBar();
+    loadVouches();
     await checkRelayHealth();
 
     const params = new URLSearchParams(location.search);

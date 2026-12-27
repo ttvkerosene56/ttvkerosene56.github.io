@@ -23,10 +23,10 @@
 <link rel="preload" href="../fonts/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin />
 <link rel="preload" href="../fonts/Silkscreen-Bold.ttf" as="font" type="font/ttf" crossorigin />
 <link rel="preload" href="../fonts/JetBrainsMono-Medium.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="../styles.css?v=10" />
-<script src="../main.js?v=10" defer></script>
-<script src="./config.js?v=10" defer></script>
-<script src="./hire.js?v=10" defer></script>
+<link rel="stylesheet" href="../styles.css?v=12" />
+<script src="../main.js?v=12" defer></script>
+<script src="./config.js?v=12" defer></script>
+<script src="./hire.js?v=12" defer></script>
 </head>
 <body>
 <div class="page-loader" id="page-loader" aria-hidden="true">
@@ -69,7 +69,8 @@
       <div class="hero-art" aria-hidden="true" style="background-image:url('../img/hero.png')"></div>
       <a class="back" href="../">&larr; Back to portfolio</a>
       <div class="avail-row">
-        <span class="avail-pill"><i aria-hidden="true"></i>Available for Commissions &amp; Staff</span>
+        <span class="avail-pill" data-avail-pill data-state="OPEN"><i aria-hidden="true"></i><span data-avail-label>Open for Commissions</span></span>
+        <span id="avail-note-text" style="font-size:13px;font-weight:500;color:var(--muted)"></span>
       </div>
       <h1>Hire Me</h1>
       <p class="sub">Need a custom Minecraft plugin, PvP/economy server setup, experienced Discord high-staff, or event collab? Open a live ticket below &mdash; it pings my Discord right away and lets us chat two-way on this page.</p>
@@ -294,6 +295,78 @@
             <span>Save your private link to return anytime.</span>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="vouches" aria-labelledby="vouches-title" style="padding-top:20px">
+      <div class="sec-head"><span class="num">03</span><h2 id="vouches-title">Client Vouches</h2></div>
+
+      <div class="vouch-summary">
+        <p class="sub" style="margin:0">Worked with me before? Leave a quick vouch below &mdash; no ticket needed.</p>
+        <div class="vouch-score" id="vouch-score" hidden>
+          <span class="vouch-stars" id="vouch-avg-stars" aria-hidden="true">★★★★★</span>
+          <span id="vouch-avg-text">5.0 / 5</span>
+        </div>
+      </div>
+
+      <div class="vouch-grid" id="vouch-list">
+        <p style="color:var(--muted);font-size:14px;font-weight:500" id="vouch-empty-msg">Loading vouches&hellip;</p>
+      </div>
+
+      <div class="panel hire-panel" id="vouch-form-panel">
+        <h3 class="px" style="font-size:16px;margin-bottom:6px">Leave a Vouch</h3>
+        <p style="color:var(--text-2);font-size:14px;font-weight:500;margin-bottom:16px">Past server owners, staff leads, and commission clients can post a public vouch right here without opening a ticket.</p>
+
+        <div id="vouch-alert" class="alert-box" role="alert" hidden></div>
+
+        <form id="vouch-form" novalidate>
+          <div class="hp-wrap" aria-hidden="true">
+            <label for="v-website">Leave empty</label>
+            <input type="text" id="v-website" name="website_url" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="v-author">Your Name / Discord <small>Required</small></label>
+              <input class="input" type="text" id="v-author" name="author" maxlength="60" placeholder="e.g. Alex or @alex" aria-describedby="err-v-author" required />
+              <p class="field-err" id="err-v-author" role="alert" hidden></p>
+            </div>
+
+            <div class="field">
+              <label for="v-role">Server / Role <small>Required</small></label>
+              <input class="input" type="text" id="v-role" name="role" maxlength="80" placeholder="e.g. Owner @ CrystalPvP" aria-describedby="err-v-role" required />
+              <p class="field-err" id="err-v-role" role="alert" hidden></p>
+            </div>
+
+            <div class="field">
+              <label for="v-service">What We Worked On <small>Optional</small></label>
+              <input class="input" type="text" id="v-service" name="service" maxlength="48" placeholder="e.g. Custom PvP Plugin, Discord Mod" />
+            </div>
+
+            <div class="field">
+              <span class="field-label" id="v-rating-label">Rating</span>
+              <div class="star-picker" id="v-star-picker" role="radiogroup" aria-labelledby="v-rating-label">
+                <button type="button" class="star-btn active" data-star="1" aria-label="1 star" aria-checked="false" role="radio">&#9733;</button>
+                <button type="button" class="star-btn active" data-star="2" aria-label="2 stars" aria-checked="false" role="radio">&#9733;</button>
+                <button type="button" class="star-btn active" data-star="3" aria-label="3 stars" aria-checked="false" role="radio">&#9733;</button>
+                <button type="button" class="star-btn active" data-star="4" aria-label="4 stars" aria-checked="false" role="radio">&#9733;</button>
+                <button type="button" class="star-btn active" data-star="5" aria-label="5 stars" aria-checked="true" role="radio">&#9733;</button>
+              </div>
+              <input type="hidden" id="v-rating" name="rating" value="5" />
+            </div>
+
+            <div class="field span-2">
+              <label for="v-quote">Your Vouch <small class="mono"><span id="v-char-count">0</span> / 500</small></label>
+              <textarea class="textarea" id="v-quote" name="quote" maxlength="500" placeholder="Share how it went — speed, quality, communication..." aria-describedby="err-v-quote" required></textarea>
+              <p class="field-err" id="err-v-quote" role="alert" hidden></p>
+            </div>
+          </div>
+
+          <div class="form-foot">
+            <p class="form-note">Published right away on this page &amp; logged to Kerosene&apos;s Discord.</p>
+            <button class="btn gold" type="submit" id="submit-vouch-btn">Post Vouch &rarr;</button>
+          </div>
+        </form>
       </div>
     </section>
   </div>

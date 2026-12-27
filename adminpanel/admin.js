@@ -439,6 +439,7 @@
         if (adminTickets.length > 0) {
           await selectAdminTicket(adminTickets[0].id);
         }
+        loadAdminExtras();
         toast('Connected to Discord ticket inbox!', 'Admin Unlocked');
       } catch (err) {
         relayUrl = prevRelay;
@@ -554,6 +555,206 @@
     if (!document.hidden && adminKey) refreshAdminInbox(false);
   });
 
+  /* --------------------------------------------------- Availability & Vouches Moderation */
+  const availPreview = document.getElementById('admin-avail-preview');
+  const availPreviewLabel = document.getElementById('admin-avail-preview-label');
+  const availNoteInput = document.getElementById('admin-avail-note');
+  const availSaveBtn = document.getElementById('admin-avail-save');
+  const availStateBtns = document.querySelectorAll('[data-avail-state]');
+  const sectionTabs = document.querySelectorAll('[data-admin-section]');
+  const ticketsView = document.getElementById('admin-tickets-view');
+  const vouchesView = document.getElementById('admin-vouches-view');
+  const vouchesListEl = document.getElementById('admin-vouches-list');
+  const vouchesCountEl = document.getElementById('admin-vouches-count');
+  const refreshVouchesBtn = document.getElementById('admin-refresh-vouches');
+
+  let selectedAvailState = 'OPEN';
+  const AVAIL_LABELS = {
+    OPEN: 'Open for Commissions',
+    LIMITED: 'Limited Slots',
+    BUSY: 'Commissions Closed',
+  };
+
+  function syncAvailUI(state, label, note) {
+    selectedAvailState = state || 'OPEN';
+    availStateBtns.forEach(b => {
+      b.setAttribute('aria-pressed', b.dataset.availState === selectedAvailState ? 'true' : 'false');
+    });
+    if (availPreview) availPreview.dataset.state = selectedAvailState;
+    if (availPreviewLabel) availPreviewLabel.textContent = label || AVAIL_LABELS[selectedAvailState] || 'Open for Commissions';
+    if (availNoteInput && typeof note === 'string') availNoteInput.value = note;
+  }
+
+  availStateBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      syncAvailUI(btn.dataset.availState, null, undefined);
+    });
+  });
+
+  if (availSaveBtn) {
+    availSaveBtn.addEventListener('click', async () => {
+      if (!relayUrl || !adminKey) return;
+      availSaveBtn.disabled = true;
+      availSaveBtn.textContent = 'Saving...';
+      try {
+        const res = await fetch(`${relayUrl}/api/admin/availability`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${adminKey}`,
+          },
+          body: JSON.stringify({
+            state: selectedAvailState,
+            note: (availNoteInput?.value || '').trim(),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        syncAvailUI(data.state, data.label, data.note);
+        toast(`Commission status updated to ${data.label}`, 'Status Saved');
+      } catch (err) {
+        showAlert(err.message || 'Could not save commission status.');
+      } finally {
+        availSaveBtn.disabled = false;
+        availSaveBtn.textContent = 'Save Status';
+      }
+    });
+  }
+
+  sectionTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.adminSection;
+      sectionTabs.forEach(t => {
+        const active = t === tab;
+        t.setAttribute('aria-selected', active ? 'true' : 'false');
+        t.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      if (ticketsView) ticketsView.hidden = target !== 'tickets';
+      if (vouchesView) vouchesView.hidden = target !== 'vouches';
+      if (target === 'vouches') loadAdminVouches();
+    });
+  });
+
+  async function loadAdminAvailability() {
+    if (!relayUrl) return;
+    try {
+      const res = await fetch(`${relayUrl}/api/availability`, { cache: 'no-store' });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        syncAvailUI(data.state, data.label, data.note || '');
+      }
+    } catch {}
+  }
+
+  async function loadAdminVouches() {
+    if (!relayUrl || !adminKey || !vouchesListEl) return;
+    try {
+      const res = await fetch(`${relayUrl}/api/admin/vouches`, {
+        headers: { Authorization: `Bearer ${adminKey}` },
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      if (!res.ok) return;
+      const list = data.vouches || [];
+      if (vouchesCountEl) vouchesCountEl.textContent = String(list.length);
+      vouchesListEl.innerHTML = '';
+      if (!list.length) {
+        vouchesListEl.innerHTML = '<p style="color:var(--muted);font-size:14px;font-weight:500">No vouches submitted yet.</p>';
+        return;
+      }
+      list.forEach(v => {
+        const item = document.createElement('article');
+        item.className = `admin-vouch-item${v.visible ? '' : ' is-hidden'}`;
+
+        const head = document.createElement('div');
+        head.className = 'vouch-head';
+        const who = document.createElement('div');
+        const name = document.createElement('div');
+        name.className = 'vouch-author';
+        name.textContent = `${v.author} ${v.visible ? '' : '(Hidden)'}`;
+        const role = document.createElement('div');
+        role.className = 'vouch-role';
+        role.textContent = [v.role, v.service].filter(Boolean).join(' · ');
+        who.appendChild(name);
+        who.appendChild(role);
+
+        const stars = document.createElement('span');
+        stars.className = 'vouch-stars';
+        stars.textContent = '★'.repeat(v.rating) + '☆'.repeat(5 - v.rating);
+        head.appendChild(who);
+        head.appendChild(stars);
+
+        const quote = document.createElement('p');
+        quote.className = 'vouch-quote';
+        quote.textContent = `“${v.quote}”`;
+
+        const actions = document.createElement('div');
+        actions.className = 'admin-vouch-actions';
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'btn sm ghost';
+        toggleBtn.textContent = v.visible ? 'Hide' : 'Show';
+        toggleBtn.addEventListener('click', async () => {
+          toggleBtn.disabled = true;
+          try {
+            const r = await fetch(`${relayUrl}/api/admin/vouches/${encodeURIComponent(v.id)}`, {
+              method: 'PATCH',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${adminKey}`,
+              },
+              body: JSON.stringify({ visible: !v.visible }),
+            });
+            if (r.ok) {
+              toast(v.visible ? 'Vouch hidden from public page.' : 'Vouch visible again.', 'Vouch Updated');
+              await loadAdminVouches();
+            }
+          } finally {
+            toggleBtn.disabled = false;
+          }
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn sm red';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', async () => {
+          delBtn.disabled = true;
+          try {
+            const r = await fetch(`${relayUrl}/api/admin/vouches/${encodeURIComponent(v.id)}`, {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${adminKey}` },
+            });
+            if (r.ok) {
+              toast('Vouch deleted.', 'Vouch Removed');
+              await loadAdminVouches();
+            }
+          } finally {
+            delBtn.disabled = false;
+          }
+        });
+
+        actions.appendChild(toggleBtn);
+        actions.appendChild(delBtn);
+
+        item.appendChild(head);
+        item.appendChild(quote);
+        item.appendChild(actions);
+        vouchesListEl.appendChild(item);
+      });
+    } catch {}
+  }
+
+  if (refreshVouchesBtn) {
+    refreshVouchesBtn.addEventListener('click', () => loadAdminVouches());
+  }
+
+  function loadAdminExtras() {
+    loadAdminAvailability();
+    loadAdminVouches();
+  }
+
   (async function init() {
     await checkRelayHealth();
     try {
@@ -565,6 +766,7 @@
         if (adminLoginBox) adminLoginBox.hidden = true;
         if (adminWorkspace) adminWorkspace.hidden = false;
         await refreshAdminInbox(false);
+        loadAdminExtras();
       }
     } catch {}
     startPolling();

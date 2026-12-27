@@ -67,7 +67,7 @@ function getCorsHeaders(request, env) {
   }
   return {
     'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin',
@@ -1089,6 +1089,421 @@ async function handleTwitchLive(env, cors) {
 }
 
 /* ============================================================================
+   YouTube & Twitch Clips Auto-Feed (GET /api/content/feed)
+   ============================================================================ */
+
+function decodeXmlEntities(str) {
+  return String(str || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'");
+}
+
+function parseYouTubeRss(xml, limit = 4) {
+  const items = [];
+  const entryRe = /<entry>([\s\S]*?)<\/entry>/g;
+  let m;
+  while ((m = entryRe.exec(xml)) !== null && items.length < limit) {
+    const block = m[1];
+    const idMatch = block.match(/<yt:videoId>([^<]+)<\/yt:videoId>/);
+    const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/);
+    const pubMatch = block.match(/<published>([^<]+)<\/published>/);
+    const linkMatch = block.match(/<link[^>]+href="([^"]+)"/);
+    const id = idMatch ? idMatch[1].trim() : '';
+    if (!id) continue;
+    items.push({
+      id,
+      platform: 'youtube',
+      title: decodeXmlEntities(titleMatch ? titleMatch[1].trim() : 'YouTube Video'),
+      url: linkMatch ? linkMatch[1] : `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`,
+      thumbnail: `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`,
+      publishedAt: pubMatch ? pubMatch[1].trim() : null,
+    });
+  }
+  return items;
+}
+
+async function handleContentFeed(env, cors) {
+  const ytChannelId = (env.YOUTUBE_CHANNEL_ID || 'UCm3jHAXXQIDCvHc-n3QihMw').trim();
+  const twitchLogin = (env.TWITCH_LOGIN || 'ttvkerosene56').trim().toLowerCase();
+
+  const [ytResult, clipsResult] = await Promise.allSettled([
+    fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(ytChannelId)}`)
+      .then(r => (r.ok ? r.text() : ''))
+      .then(xml => (xml ? parseYouTubeRss(xml, 4) : [])),
+    fetch('https://gql.twitch.tv/gql', {
+      method: 'POST',
+      headers: {
+        'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        query: 'query ($login: String!) { user(login: $login) { clips(first: 4) { edges { node { id slug title viewCount createdAt durationSeconds thumbnailURL url } } } } }',
+        variables: { login: twitchLogin },
+      }),
+    })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        const edges = data?.data?.user?.clips?.edges || [];
+        return edges
+          .map(e => e?.node)
+          .filter(Boolean)
+          .map(n => ({
+            id: n.id || n.slug,
+            platform: 'twitch',
+            title: n.title || 'Twitch Clip',
+            url: n.url || `https://clips.twitch.tv/${encodeURIComponent(n.slug || '')}`,
+            thumbnail: n.thumbnailURL || '',
+            views: typeof n.viewCount === 'number' ? n.viewCount : 0,
+            duration: typeof n.durationSeconds === 'number' ? Math.round(n.durationSeconds) : 0,
+            publishedAt: n.createdAt || null,
+          }));
+      }),
+  ]);
+
+  const youtube = ytResult.status === 'fulfilled' ? ytResult.value : [];
+  const clips = clipsResult.status === 'fulfilled' ? clipsResult.value : [];
+
+  return new Response(JSON.stringify({ ok: true, youtube, clips }), {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      ...cors,
+    },
+  });
+}
+
+/* ============================================================================
+   Commission Availability Status (GET /api/availability, POST /api/admin/availability)
+   Stored as a single pinned bot embed in #hiring-tickets (footer: kero-config:availability)
+   ============================================================================ */
+
+const AVAILABILITY_PRESETS = {
+  OPEN: { state: 'OPEN', label: 'Open for Commissions', defaultNote: 'Accepting new servers & commissions', color: 0x7cc70f },
+  LIMITED: { state: 'LIMITED', label: 'Limited Slots', defaultNote: 'A couple of slots open this week', color: 0xffcc33 },
+  BUSY: { state: 'BUSY', label: 'Commissions Closed', defaultNote: 'Booked right now — still happy to chat for later', color: 0xff4d4d },
+};
+
+function parseAvailabilityEmbed(embed) {
+  if (!embed || !String(embed.footer?.text || '').startsWith('kero-config:availability')) return null;
+  const fieldMap = {};
+  for (const f of embed.fields || []) fieldMap[f.name] = f.value;
+  const rawState = String(fieldMap['State'] || 'OPEN').trim().toUpperCase();
+  const preset = AVAILABILITY_PRESETS[rawState] || AVAILABILITY_PRESETS.OPEN;
+  return {
+    state: preset.state,
+    label: fieldMap['Label'] || preset.label,
+    note: embed.description || preset.defaultNote,
+    updatedAt: embed.timestamp || null,
+  };
+}
+
+function buildAvailabilityEmbed(state, note) {
+  const preset = AVAILABILITY_PRESETS[state] || AVAILABILITY_PRESETS.OPEN;
+  const finalNote = cleanText(note, 140) || preset.defaultNote;
+  return {
+    title: `Commission Status — ${preset.label}`,
+    description: finalNote,
+    color: preset.color,
+    fields: [
+      { name: 'State', value: preset.state, inline: true },
+      { name: 'Label', value: preset.label, inline: true },
+    ],
+    footer: { text: 'kero-config:availability' },
+    timestamp: new Date().toISOString(),
+  };
+}
+
+async function readAvailabilityMessage(env) {
+  const parent = await resolveTicketChannel(env, { createIfMissing: false });
+  const pins = await discordFetch(env, `/channels/${parent.id}/pins`);
+  const found = (pins || []).find(m =>
+    m.author?.bot &&
+    Array.isArray(m.embeds) &&
+    m.embeds[0]?.footer?.text === 'kero-config:availability'
+  );
+  return { parent, message: found || null };
+}
+
+async function handleGetAvailability(env, cors) {
+  const fallback = {
+    ok: true,
+    state: 'OPEN',
+    label: AVAILABILITY_PRESETS.OPEN.label,
+    note: AVAILABILITY_PRESETS.OPEN.defaultNote,
+    updatedAt: null,
+  };
+  if (!env.DISCORD_BOT_TOKEN) {
+    return jsonResponse(fallback, 200, cors);
+  }
+  try {
+    const { message } = await readAvailabilityMessage(env);
+    const parsed = message ? parseAvailabilityEmbed(message.embeds[0]) : null;
+    const payload = parsed ? { ok: true, ...parsed } : fallback;
+    return new Response(JSON.stringify(payload), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'public, max-age=30',
+        ...cors,
+      },
+    });
+  } catch {
+    return jsonResponse(fallback, 200, cors);
+  }
+}
+
+async function handleSetAvailability(request, env, cors) {
+  if (!verifyAdminAuth(request, env)) {
+    return jsonResponse({ error: 'Unauthorized.' }, 401, cors);
+  }
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: 'Invalid JSON payload.' }, 400, cors);
+  }
+  const raw = cleanText(body.state, 20).toUpperCase();
+  const mapped =
+    raw === 'OPEN' || raw === 'AVAILABLE' ? 'OPEN' :
+    raw === 'LIMITED' || raw === 'FEW' ? 'LIMITED' :
+    raw === 'BUSY' || raw === 'CLOSED' || raw === 'FULL' ? 'BUSY' : '';
+  if (!mapped) {
+    return jsonResponse({ error: 'Invalid state. Use OPEN, LIMITED, or BUSY.' }, 400, cors);
+  }
+  const note = cleanText(body.note, 140);
+  const embed = buildAvailabilityEmbed(mapped, note);
+  const { parent, message } = await readAvailabilityMessage(env);
+
+  if (message) {
+    await discordFetch(env, `/channels/${parent.id}/messages/${message.id}`, {
+      method: 'PATCH',
+      body: { embeds: [embed] },
+    });
+  } else {
+    const created = await discordFetch(env, `/channels/${parent.id}/messages`, {
+      method: 'POST',
+      body: { embeds: [embed], allowed_mentions: { parse: [] } },
+    });
+    try {
+      await discordFetch(env, `/channels/${parent.id}/pins/${created.id}`, { method: 'PUT' });
+    } catch {}
+  }
+
+  const parsed = parseAvailabilityEmbed(embed);
+  return jsonResponse({ ok: true, ...parsed }, 200, cors);
+}
+
+/* ============================================================================
+   Public Client Vouches (GET/POST /api/vouches, Admin moderation endpoints)
+   Stored in private #hire-vouches channel (auto-created in same guild)
+   ============================================================================ */
+
+let cachedVouchesChannel = null;
+let cachedVouchesChannelAt = 0;
+
+async function resolveVouchesChannel(env, { createIfMissing = true } = {}) {
+  const now = Date.now();
+  if (cachedVouchesChannel && now - cachedVouchesChannelAt < 60_000) {
+    return cachedVouchesChannel;
+  }
+  const parent = await resolveTicketChannel(env, { createIfMissing: true });
+  const guildId = parent.guild_id;
+  const channels = await discordFetch(env, `/guilds/${guildId}/channels`);
+  const existing = (channels || []).find(c => c.type === 0 && c.name === 'hire-vouches');
+  if (existing) {
+    cachedVouchesChannel = existing;
+    cachedVouchesChannelAt = now;
+    return existing;
+  }
+  if (!createIfMissing) return null;
+
+  const botMe = await discordFetch(env, '/users/@me');
+  const ownerId = (env.DISCORD_OWNER_ID || '').trim();
+  const allowBits = String(1024n | 2048n | 8192n | 16384n | 65536n);
+  const overwrites = [
+    { id: guildId, type: 0, allow: '0', deny: '1024' },
+    { id: botMe.id, type: 1, allow: allowBits, deny: '0' },
+  ];
+  if (/^\d{15,22}$/.test(ownerId)) {
+    overwrites.push({ id: ownerId, type: 1, allow: allowBits, deny: '0' });
+  }
+  const created = await discordFetch(env, `/guilds/${guildId}/channels`, {
+    method: 'POST',
+    body: {
+      name: 'hire-vouches',
+      type: 0,
+      topic: 'Client vouches submitted from /hire/ (no ticket required). Manage visibility in /adminpanel/.',
+      permission_overwrites: overwrites,
+    },
+  });
+  cachedVouchesChannel = created;
+  cachedVouchesChannelAt = now;
+  return created;
+}
+
+function buildVouchEmbed({ author, role, service, rating, quote, visible = true }) {
+  const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+  const fields = [
+    { name: 'Author', value: author, inline: true },
+    { name: 'Role / Server', value: role, inline: true },
+    { name: 'Rating', value: `${stars} (${rating}/5)`, inline: true },
+  ];
+  if (service) {
+    fields.push({ name: 'Service', value: service, inline: true });
+  }
+  return {
+    author: { name: 'KEROSENE56 · CLIENT VOUCH' },
+    description: quote,
+    color: visible ? 0xffcc33 : 0x5c5c66,
+    fields,
+    footer: { text: `kero-vouch:v1|rating=${rating}|visible=${visible ? '1' : '0'}` },
+    timestamp: new Date().toISOString(),
+  };
+}
+
+function parseVouchMessage(msg) {
+  const embed = Array.isArray(msg.embeds) ? msg.embeds[0] : null;
+  const footer = String(embed?.footer?.text || '');
+  if (!msg.author?.bot || !footer.startsWith('kero-vouch:v1|')) return null;
+  const meta = {};
+  footer.split('|').slice(1).forEach(part => {
+    const eq = part.indexOf('=');
+    if (eq > 0) meta[part.slice(0, eq)] = part.slice(eq + 1);
+  });
+  const fieldMap = {};
+  for (const f of embed.fields || []) fieldMap[f.name] = f.value;
+  const rating = Math.min(5, Math.max(1, parseInt(meta.rating || '5', 10) || 5));
+  return {
+    id: msg.id,
+    author: fieldMap['Author'] || 'Client',
+    role: fieldMap['Role / Server'] || '',
+    service: fieldMap['Service'] || '',
+    rating,
+    quote: embed.description || '',
+    visible: meta.visible !== '0',
+    createdAt: embed.timestamp || msg.timestamp || null,
+  };
+}
+
+async function handleListVouches(env, cors, includeHidden = false) {
+  try {
+    const ch = await resolveVouchesChannel(env, { createIfMissing: false });
+    if (!ch) {
+      return jsonResponse({ ok: true, vouches: [], count: 0, averageRating: 0 }, 200, cors);
+    }
+    const msgs = await discordFetch(env, `/channels/${ch.id}/messages?limit=50`);
+    const all = (msgs || []).map(parseVouchMessage).filter(Boolean);
+    const list = includeHidden ? all : all.filter(v => v.visible);
+    const count = list.length;
+    const averageRating = count
+      ? Math.round((list.reduce((s, v) => s + v.rating, 0) / count) * 10) / 10
+      : 0;
+    return new Response(JSON.stringify({ ok: true, vouches: list, count, averageRating }), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': includeHidden ? 'no-store' : 'public, max-age=30',
+        ...cors,
+      },
+    });
+  } catch {
+    return jsonResponse({ ok: true, vouches: [], count: 0, averageRating: 0 }, 200, cors);
+  }
+}
+
+async function handleCreateVouch(request, env, cors) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  if (!checkRateLimit(ip, 'vouch', 2, 15 * 60 * 1000)) {
+    return jsonResponse({ error: 'Too many vouches submitted recently. Please wait a few minutes.' }, 429, cors);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: 'Invalid JSON payload.' }, 400, cors);
+  }
+  if (body.website_url && String(body.website_url).trim() !== '') {
+    return jsonResponse({ ok: true, vouch: { id: 'ignored' } }, 201, cors);
+  }
+
+  const author = cleanText(body.author, 60);
+  const role = cleanText(body.role, 80);
+  const service = cleanText(body.service, 48);
+  const quote = cleanText(body.quote, 500);
+  const rating = Math.min(5, Math.max(1, parseInt(body.rating, 10) || 5));
+
+  if (author.length < 2) {
+    return jsonResponse({ error: 'Please enter your name or Discord tag (at least 2 characters).' }, 400, cors);
+  }
+  if (role.length < 2) {
+    return jsonResponse({ error: 'Please enter your server name or role (e.g. Owner @ CrystalPvP).' }, 400, cors);
+  }
+  if (quote.length < 10) {
+    return jsonResponse({ error: 'Please write a short vouch of at least 10 characters.' }, 400, cors);
+  }
+
+  const ch = await resolveVouchesChannel(env, { createIfMissing: true });
+  const embed = buildVouchEmbed({ author, role, service, rating, quote, visible: true });
+  const created = await discordFetch(env, `/channels/${ch.id}/messages`, {
+    method: 'POST',
+    body: {
+      embeds: [embed],
+      allowed_mentions: { parse: [] },
+    },
+  });
+
+  const vouch = parseVouchMessage(created) || {
+    id: created.id,
+    author,
+    role,
+    service,
+    rating,
+    quote,
+    visible: true,
+    createdAt: new Date().toISOString(),
+  };
+
+  return jsonResponse({ ok: true, vouch }, 201, cors);
+}
+
+async function handleModerateVouch(request, env, cors, msgId) {
+  if (!verifyAdminAuth(request, env)) {
+    return jsonResponse({ error: 'Unauthorized.' }, 401, cors);
+  }
+  const ch = await resolveVouchesChannel(env, { createIfMissing: false });
+  if (!ch) {
+    return jsonResponse({ error: 'Vouches channel not found.' }, 404, cors);
+  }
+  if (request.method === 'DELETE') {
+    await discordFetch(env, `/channels/${ch.id}/messages/${msgId}`, { method: 'DELETE' });
+    return jsonResponse({ ok: true, deleted: true }, 200, cors);
+  }
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: 'Invalid JSON payload.' }, 400, cors);
+  }
+  const existing = await discordFetch(env, `/channels/${ch.id}/messages/${msgId}`);
+  const parsed = parseVouchMessage(existing);
+  if (!parsed) {
+    return jsonResponse({ error: 'Vouch not found.' }, 404, cors);
+  }
+  const nextVisible = Boolean(body.visible);
+  const embed = buildVouchEmbed({ ...parsed, visible: nextVisible });
+  await discordFetch(env, `/channels/${ch.id}/messages/${msgId}`, {
+    method: 'PATCH',
+    body: { embeds: [embed] },
+  });
+  return jsonResponse({ ok: true, vouch: { ...parsed, visible: nextVisible } }, 200, cors);
+}
+
+/* ============================================================================
    Optional Discord Slash Commands (/ticket accept | decline | close | reopen)
    ============================================================================ */
 
@@ -1266,6 +1681,14 @@ export default {
         return await handleTwitchLive(env, cors);
       }
 
+      if (path === '/api/content/feed' && request.method === 'GET') {
+        return await handleContentFeed(env, cors);
+      }
+
+      if (path === '/api/availability' && request.method === 'GET') {
+        return await handleGetAvailability(env, cors);
+      }
+
       if (path === '/api/discord/interactions' && request.method === 'POST') {
         return await handleDiscordInteraction(request, env, ctx);
       }
@@ -1274,6 +1697,30 @@ export default {
         return jsonResponse({
           error: 'Worker secrets (DISCORD_BOT_TOKEN, TICKET_SECRET) are not configured yet.',
         }, 503, cors);
+      }
+
+      if (path === '/api/vouches' && request.method === 'GET') {
+        return await handleListVouches(env, cors, false);
+      }
+
+      if (path === '/api/vouches' && request.method === 'POST') {
+        return await handleCreateVouch(request, env, cors);
+      }
+
+      if (path === '/api/admin/availability' && (request.method === 'POST' || request.method === 'PATCH')) {
+        return await handleSetAvailability(request, env, cors);
+      }
+
+      if (path === '/api/admin/vouches' && request.method === 'GET') {
+        if (!verifyAdminAuth(request, env)) {
+          return jsonResponse({ error: 'Unauthorized.' }, 401, cors);
+        }
+        return await handleListVouches(env, cors, true);
+      }
+
+      const adminVouchMatch = path.match(/^\/api\/admin\/vouches\/(\d{15,22})$/);
+      if (adminVouchMatch && (request.method === 'PATCH' || request.method === 'DELETE')) {
+        return await handleModerateVouch(request, env, cors, adminVouchMatch[1]);
       }
 
       if (path === '/api/tickets' && request.method === 'POST') {
