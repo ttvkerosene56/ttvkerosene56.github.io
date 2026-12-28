@@ -367,11 +367,11 @@
         aStatus.dataset.status = t.status;
       }
       if (aService) aService.textContent = t.service;
-      if (aName) aName.textContent = t.name || '—';
-      if (aContact) aContact.textContent = t.contact || '—';
-      if (aBudget) aBudget.textContent = t.budget || '—';
-      if (aTimeline) aTimeline.textContent = t.timeline || '—';
-      if (aProject) aProject.textContent = t.project || '—';
+      if (aName) aName.textContent = t.name || '-';
+      if (aContact) aContact.textContent = t.contact || '-';
+      if (aBudget) aBudget.textContent = t.budget || '-';
+      if (aTimeline) aTimeline.textContent = t.timeline || '-';
+      if (aProject) aProject.textContent = t.project || '-';
 
       if (adminIntentWarn) {
         adminIntentWarn.hidden = !data.diagnostics?.missingMessageContentIntent;

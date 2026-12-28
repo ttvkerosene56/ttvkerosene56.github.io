@@ -508,7 +508,7 @@
         const formatted = buildFormattedBrief(payload);
         if (briefPreview) briefPreview.textContent = formatted;
         if (fallbackBox) fallbackBox.hidden = false;
-        await copyText(formatted, 'Hiring brief copied — DM @ttvkerosene56!', 'Brief Ready!');
+        await copyText(formatted, 'Hiring brief copied. DM @ttvkerosene56!', 'Brief Ready!');
         return;
       }
 
@@ -607,10 +607,10 @@
         tStatus.dataset.status = t.status;
       }
       if (tService) tService.textContent = t.service + (t.project ? ` · ${t.project}` : '');
-      if (tName) tName.textContent = t.name || '—';
-      if (tContact) tContact.textContent = t.contact || '—';
-      if (tBudget) tBudget.textContent = t.budget || '—';
-      if (tTimeline) tTimeline.textContent = t.timeline || '—';
+      if (tName) tName.textContent = t.name || '-';
+      if (tContact) tContact.textContent = t.contact || '-';
+      if (tBudget) tBudget.textContent = t.budget || '-';
+      if (tTimeline) tTimeline.textContent = t.timeline || '-';
 
       const closed = t.status === 'CLOSED' || t.locked;
       if (clientReplyInput) {
@@ -775,7 +775,7 @@
     if (!list || !list.length) {
       const p = document.createElement('p');
       p.style.cssText = 'color:var(--muted);font-size:14px;font-weight:500';
-      p.textContent = 'No vouches yet — be the first past employer or client to leave one below.';
+      p.textContent = 'No vouches yet. Be the first past employer or client to leave one below.';
       vouchListEl.appendChild(p);
       if (vouchScoreEl) vouchScoreEl.hidden = true;
       return;
