@@ -23,10 +23,10 @@
 <link rel="preload" href="../fonts/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin />
 <link rel="preload" href="../fonts/Silkscreen-Bold.ttf" as="font" type="font/ttf" crossorigin />
 <link rel="preload" href="../fonts/JetBrainsMono-Medium.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="../styles.css?v=13" />
-<script src="../main.js?v=13" defer></script>
-<script src="./config.js?v=13" defer></script>
-<script src="./hire.js?v=13" defer></script>
+<link rel="stylesheet" href="../styles.css?v=14" />
+<script src="../main.js?v=14" defer></script>
+<script src="./config.js?v=14" defer></script>
+<script src="./hire.js?v=14" defer></script>
 </head>
 <body>
 <div class="page-loader" id="page-loader" aria-hidden="true">
@@ -79,9 +79,9 @@
     <section id="services" aria-labelledby="services-title" style="padding-top:28px;padding-bottom:28px">
       <div class="sec-head"><span class="num">01</span><h2 id="services-title">Services</h2></div>
       <div class="grid three">
-        <article class="panel spec-card hire-service selected" style="--sc:var(--cyan)" data-service-card="server-dev" data-reveal>
+        <article class="panel spec-card hire-service selected" data-service-card="server-dev" data-reveal>
           <div class="spec-head">
-            <span class="spec-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.7 16.6 4.1 12l4.6-4.6L7.3 6l-6 6 6 6 1.4-1.4Zm6.6 0 4.6-4.6-4.6-4.6L16.7 6l6 6-6 6-1.4-1.4Z"/></svg></span>
+            <span class="spec-ico" aria-hidden="true"><img src="../img/mc/command_block.png" alt="" width="24" height="24" /></span>
             <h3>Plugin &amp; Server Dev</h3>
           </div>
           <p>Custom Paper/Spigot plugins (PvP, FFA, DonutSMP-style economy, recording worlds), full server setups, tier-list platforms, and companion websites.</p>
@@ -93,9 +93,9 @@
           <button type="button" class="pick-btn" data-pick-service="server-dev">Selected &check;</button>
         </article>
 
-        <article class="panel spec-card hire-service" style="--sc:var(--gold);--d:70ms" data-service-card="moderation" data-reveal>
+        <article class="panel spec-card hire-service" style="--d:70ms" data-service-card="moderation" data-reveal>
           <div class="spec-head">
-            <span class="spec-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6.1c0 5 3.4 9.7 8 10.9 4.6-1.2 8-5.9 8-10.9V5l-8-3Zm0 10.9h5.8c-.5 3.6-2.7 6.8-5.8 7.9V13H6.2V6.3L12 4.2v8.7Z"/></svg></span>
+            <span class="spec-ico" aria-hidden="true"><img src="../img/mc/writable_book.png" alt="" width="24" height="24" /></span>
             <h3>Discord Mod &amp; Staff</h3>
           </div>
           <p>High-staff management, moderation systems, bot/permission audits, and keeping 3,000+ member Minecraft communities organized and raid-safe.</p>
@@ -107,9 +107,9 @@
           <button type="button" class="pick-btn" data-pick-service="moderation">Select Service &rarr;</button>
         </article>
 
-        <article class="panel spec-card hire-service" style="--sc:var(--red);--d:140ms" data-service-card="partnerships" data-reveal>
+        <article class="panel spec-card hire-service" style="--d:140ms" data-service-card="partnerships" data-reveal>
           <div class="spec-head">
-            <span class="spec-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7-11-7Z"/></svg></span>
+            <span class="spec-ico" aria-hidden="true"><img src="../img/mc/ender_pearl.png" alt="" width="24" height="24" /></span>
             <h3>Partnerships &amp; Events</h3>
           </div>
           <p>Server growth partnerships (experience from MC Central &amp; Beldum), hosted survival/PvP tournaments, and streamed creator collaborations.</p>
@@ -426,7 +426,7 @@
 
           <div class="form-foot">
             <p class="form-note">Published right away on this page &amp; logged to Kerosene&apos;s Discord.</p>
-            <button class="btn gold" type="submit" id="submit-vouch-btn">Post Vouch &rarr;</button>
+            <button class="btn cyan" type="submit" id="submit-vouch-btn">Post Vouch &rarr;</button>
           </div>
         </form>
       </div>
@@ -456,10 +456,10 @@
         <button type="button" id="copy-dc" data-copy="dc-tag">Copy</button>
       </div>
       <div class="socials" aria-label="Social links">
-        <a href="https://twitch.tv/ttvkerosene56" target="_blank" rel="noopener noreferrer" aria-label="Twitch" style="--hc:var(--purple)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2 2 6v14h5v3h3l3-3h4l5-5V2H4Zm16 12-3 3h-5l-3 3v-3H5V4h15v10Zm-4-7h-2v5h2V7Zm-5 0H9v5h2V7Z"/></svg></a>
-        <a href="https://youtube.com/@ttvkerosene56" target="_blank" rel="noopener noreferrer" aria-label="YouTube" style="--hc:var(--red)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15.1V8.9l5.8 3.1-5.8 3.1Z"/></svg></a>
-        <a href="https://tiktok.com/@ttvkerosene56" target="_blank" rel="noopener noreferrer" aria-label="TikTok" style="--hc:var(--cyan)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 2h-3.4v13.4a2.9 2.9 0 1 1-2-2.8V9.2a6.3 6.3 0 1 0 5.4 6.2V8.6a8 8 0 0 0 4.6 1.5V6.7a4.6 4.6 0 0 1-4.6-4.7Z"/></svg></a>
-        <a href="https://discord.gg/NcGRDje4cG" target="_blank" rel="noopener noreferrer" aria-label="Discord server" style="--hc:var(--discord)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.4a19.8 19.8 0 0 0-4.9-1.5.1.1 0 0 0-.1 0c-.2.4-.4.9-.6 1.3a18.3 18.3 0 0 0-5.5 0c-.2-.4-.4-.9-.6-1.3a.1.1 0 0 0-.1 0 19.7 19.7 0 0 0-4.9 1.5.1.1 0 0 0 0 0C.5 9-.3 13.6.1 18a.1.1 0 0 0 0 .1 19.9 19.9 0 0 0 6 3 .1.1 0 0 0 .1 0c.5-.7.9-1.3 1.2-2a.1.1 0 0 0 0-.1 13 13 0 0 1-1.9-.9.1.1 0 0 1 0-.1l.4-.3a.1.1 0 0 1 .1 0 14.2 14.2 0 0 0 12.1 0 .1.1 0 0 1 .1 0l.4.3a.1.1 0 0 1 0 .1 12.3 12.3 0 0 1-1.9.9.1.1 0 0 0 0 .1c.4.7.8 1.4 1.2 2a.1.1 0 0 0 .1 0 19.8 19.8 0 0 0 6-3 .1.1 0 0 0 0-.1c.5-5.2-.8-9.7-3.5-13.6a.1.1 0 0 0-.1 0ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4c1.2 0 2.2 1.1 2.2 2.4s-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg></a>
+        <a href="https://twitch.tv/ttvkerosene56" target="_blank" rel="noopener noreferrer" aria-label="Twitch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2 2 6v14h5v3h3l3-3h4l5-5V2H4Zm16 12-3 3h-5l-3 3v-3H5V4h15v10Zm-4-7h-2v5h2V7Zm-5 0H9v5h2V7Z"/></svg></a>
+        <a href="https://youtube.com/@ttvkerosene56" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15.1V8.9l5.8 3.1-5.8 3.1Z"/></svg></a>
+        <a href="https://tiktok.com/@ttvkerosene56" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 2h-3.4v13.4a2.9 2.9 0 1 1-2-2.8V9.2a6.3 6.3 0 1 0 5.4 6.2V8.6a8 8 0 0 0 4.6 1.5V6.7a4.6 4.6 0 0 1-4.6-4.7Z"/></svg></a>
+        <a href="https://discord.gg/NcGRDje4cG" target="_blank" rel="noopener noreferrer" aria-label="Discord server"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.4a19.8 19.8 0 0 0-4.9-1.5.1.1 0 0 0-.1 0c-.2.4-.4.9-.6 1.3a18.3 18.3 0 0 0-5.5 0c-.2-.4-.4-.9-.6-1.3a.1.1 0 0 0-.1 0 19.7 19.7 0 0 0-4.9 1.5.1.1 0 0 0 0 0C.5 9-.3 13.6.1 18a.1.1 0 0 0 0 .1 19.9 19.9 0 0 0 6 3 .1.1 0 0 0 .1 0c.5-.7.9-1.3 1.2-2a.1.1 0 0 0 0-.1 13 13 0 0 1-1.9-.9.1.1 0 0 1 0-.1l.4-.3a.1.1 0 0 1 .1 0 14.2 14.2 0 0 0 12.1 0 .1.1 0 0 1 .1 0l.4.3a.1.1 0 0 1 0 .1 12.3 12.3 0 0 1-1.9.9.1.1 0 0 0 0 .1c.4.7.8 1.4 1.2 2a.1.1 0 0 0 .1 0 19.8 19.8 0 0 0 6-3 .1.1 0 0 0 0-.1c.5-5.2-.8-9.7-3.5-13.6a.1.1 0 0 0-.1 0ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4c1.2 0 2.2 1.1 2.2 2.4s-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg></a>
       </div>
     </div>
   </div>
@@ -467,7 +467,7 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
-  <span class="toast-ico" aria-hidden="true">&#10003;</span>
+  <span class="toast-ico" aria-hidden="true"><img src="../img/mc/emerald.png" alt="" width="20" height="20" /></span>
   <div class="toast-text">
     <b>Copied to clipboard!</b>
     <span id="toast-msg">@ttvkerosene56</span>
