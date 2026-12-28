@@ -1030,6 +1030,25 @@ footer .avatar{width:40px;height:40px;aspect-ratio:1/1;object-fit:cover;border:1
   background:var(--cyan);color:var(--on-cyan);border-color:var(--cyan);
 }
 
+.vouch-details > summary{list-style:none;cursor:pointer}
+.vouch-details > summary::-webkit-details-marker{display:none}
+.vouch-summary-toggle{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+}
+.service-picker-card{display:flex;flex-direction:column;gap:16px}
+.service-preview{
+  padding:16px;background:var(--well);border:1px solid var(--line);
+  display:flex;flex-direction:column;gap:10px;
+}
+.service-preview h3{font-family:var(--sans);font-size:16px;font-weight:600;color:var(--text)}
+.service-preview p{color:var(--text-2);font-size:14.5px;line-height:1.6}
+.service-preview-foot{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+  margin-top:4px;
+}
+.service-preview-foot .spec-list{margin-top:0;padding-top:0}
+.est-base-desc{font-size:13px;color:var(--muted);margin-top:2px}
+
 .steps-strip{display:grid;grid-template-columns:1fr;gap:16px;margin-bottom:24px}
 .step-box{padding:var(--pad-card);display:flex;gap:14px;align-items:flex-start}
 .step-num{

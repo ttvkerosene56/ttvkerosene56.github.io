@@ -23,10 +23,10 @@
 <link rel="preload" href="../fonts/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin />
 <link rel="preload" href="../fonts/Silkscreen-Bold.ttf" as="font" type="font/ttf" crossorigin />
 <link rel="preload" href="../fonts/JetBrainsMono-Medium.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="../styles.css?v=15" />
-<script src="../main.js?v=15" defer></script>
-<script src="./config.js?v=15" defer></script>
-<script src="./hire.js?v=15" defer></script>
+<link rel="stylesheet" href="../styles.css?v=16" />
+<script src="../main.js?v=16" defer></script>
+<script src="./config.js?v=16" defer></script>
+<script src="./hire.js?v=16" defer></script>
 </head>
 <body>
 <div class="page-loader" id="page-loader" aria-hidden="true">
@@ -76,57 +76,122 @@
       <p class="sub">Need a custom Minecraft plugin, PvP/economy server setup, experienced Discord high-staff, or event collab? Open a live ticket below &mdash; it pings my Discord right away and lets us chat two-way on this page.</p>
     </div>
 
-    <section id="services" aria-labelledby="services-title" style="padding-top:28px;padding-bottom:28px">
-      <div class="sec-head"><span class="num">01</span><h2 id="services-title">Services</h2></div>
-      <div class="grid three">
-        <article class="panel spec-card hire-service selected" data-service-card="server-dev" data-reveal>
-          <div class="spec-head">
-            <span class="spec-ico" aria-hidden="true"><img src="../img/mc/command_block.png" alt="" width="24" height="24" /></span>
-            <h3>Plugin &amp; Server Dev</h3>
-          </div>
-          <p>Custom Paper/Spigot plugins (PvP, FFA, DonutSMP-style economy, recording worlds), full server setups, tier-list platforms, and companion websites.</p>
-          <ul class="spec-list">
-            <li>Java Plugins</li>
-            <li>PvP &amp; Economy</li>
-            <li>Tier Lists &amp; Web</li>
-          </ul>
-          <button type="button" class="pick-btn" data-pick-service="server-dev">Selected &check;</button>
-        </article>
+    <section id="vouches" aria-labelledby="vouches-title" style="padding-top:24px;padding-bottom:28px">
+      <div class="sec-head"><span class="num">01</span><h2 id="vouches-title">Client Vouches</h2></div>
 
-        <article class="panel spec-card hire-service" style="--d:70ms" data-service-card="moderation" data-reveal>
-          <div class="spec-head">
-            <span class="spec-ico" aria-hidden="true"><img src="../img/mc/writable_book.png" alt="" width="24" height="24" /></span>
-            <h3>Discord Mod &amp; Staff</h3>
-          </div>
-          <p>High-staff management, moderation systems, bot/permission audits, and keeping 3,000+ member Minecraft communities organized and raid-safe.</p>
-          <ul class="spec-list">
-            <li>High Staff</li>
-            <li>Discord Setup</li>
-            <li>Moderation</li>
-          </ul>
-          <button type="button" class="pick-btn" data-pick-service="moderation">Select Service &rarr;</button>
-        </article>
+      <div class="vouch-summary">
+        <p class="sub" style="margin:0">Feedback from past server owners, staff leads, and commission clients.</p>
+        <div class="vouch-score" id="vouch-score" hidden>
+          <span class="vouch-stars" id="vouch-avg-stars" aria-hidden="true">★★★★★</span>
+          <span id="vouch-avg-text">5.0 / 5</span>
+        </div>
+      </div>
 
-        <article class="panel spec-card hire-service" style="--d:140ms" data-service-card="partnerships" data-reveal>
+      <div class="vouch-grid" id="vouch-list">
+        <p style="color:var(--muted);font-size:14px;font-weight:500" id="vouch-empty-msg">Loading vouches&hellip;</p>
+      </div>
+
+      <details class="panel hire-panel vouch-details" id="vouch-form-panel">
+        <summary class="vouch-summary-toggle">
+          <span>
+            <strong class="px" style="font-size:15px">Leave a Vouch</strong>
+            <small style="display:block;color:var(--muted);font-size:13px;margin-top:2px">Worked with me before? Post a public vouch right here &mdash; no ticket needed.</small>
+          </span>
+          <span class="btn sm ghost">Write Vouch &darr;</span>
+        </summary>
+
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)">
+          <div id="vouch-alert" class="alert-box" role="alert" hidden></div>
+
+          <form id="vouch-form" novalidate>
+            <div class="hp-wrap" aria-hidden="true">
+              <label for="v-website">Leave empty</label>
+              <input type="text" id="v-website" name="website_url" tabindex="-1" autocomplete="off" />
+            </div>
+
+            <div class="form-grid two-col">
+              <div class="field">
+                <label for="v-author">Your Name / Discord <small>Required</small></label>
+                <input class="input" type="text" id="v-author" name="author" maxlength="60" placeholder="e.g. Alex or @alex" aria-describedby="err-v-author" required />
+                <p class="field-err" id="err-v-author" role="alert" hidden></p>
+              </div>
+
+              <div class="field">
+                <label for="v-role">Server / Role <small>Required</small></label>
+                <input class="input" type="text" id="v-role" name="role" maxlength="80" placeholder="e.g. Owner @ CrystalPvP" aria-describedby="err-v-role" required />
+                <p class="field-err" id="err-v-role" role="alert" hidden></p>
+              </div>
+
+              <div class="field">
+                <label for="v-service">What We Worked On <small>Optional</small></label>
+                <input class="input" type="text" id="v-service" name="service" maxlength="48" placeholder="e.g. Custom PvP Plugin, Discord Mod" />
+              </div>
+
+              <div class="field">
+                <span class="field-label" id="v-rating-label">Rating</span>
+                <div class="star-picker" id="v-star-picker" role="radiogroup" aria-labelledby="v-rating-label">
+                  <button type="button" class="star-btn active" data-star="1" aria-label="1 star" aria-checked="false" role="radio">&#9733;</button>
+                  <button type="button" class="star-btn active" data-star="2" aria-label="2 stars" aria-checked="false" role="radio">&#9733;</button>
+                  <button type="button" class="star-btn active" data-star="3" aria-label="3 stars" aria-checked="false" role="radio">&#9733;</button>
+                  <button type="button" class="star-btn active" data-star="4" aria-label="4 stars" aria-checked="false" role="radio">&#9733;</button>
+                  <button type="button" class="star-btn active" data-star="5" aria-label="5 stars" aria-checked="true" role="radio">&#9733;</button>
+                </div>
+                <input type="hidden" id="v-rating" name="rating" value="5" />
+              </div>
+
+              <div class="field span-2">
+                <label for="v-quote">Your Vouch <small class="mono"><span id="v-char-count">0</span> / 500</small></label>
+                <textarea class="textarea" id="v-quote" name="quote" maxlength="500" placeholder="Share how it went — speed, quality, communication..." aria-describedby="err-v-quote" required></textarea>
+                <p class="field-err" id="err-v-quote" role="alert" hidden></p>
+              </div>
+            </div>
+
+            <div class="form-foot">
+              <p class="form-note">Published right away on this page &amp; logged to Kerosene&apos;s Discord.</p>
+              <button class="btn cyan" type="submit" id="submit-vouch-btn">Post Vouch &rarr;</button>
+            </div>
+          </form>
+        </div>
+      </details>
+    </section>
+
+    <section id="services" aria-labelledby="services-title" style="padding-top:20px;padding-bottom:28px">
+      <div class="sec-head"><span class="num">02</span><h2 id="services-title">Services &amp; Estimate</h2></div>
+
+      <div class="panel hire-panel service-picker-card" data-reveal>
+        <div class="field">
+          <label for="service-picker">Pick a Service <small>Updates details &amp; ticket form</small></label>
+          <select class="select" id="service-picker">
+            <option value="server-dev">Plugin &amp; Server Dev</option>
+            <option value="moderation">Discord Mod &amp; Staff</option>
+            <option value="partnerships">Partnerships &amp; Events</option>
+            <option value="events">Events &amp; Content</option>
+            <option value="other">Custom / Other</option>
+          </select>
+        </div>
+
+        <div class="service-preview" id="service-preview" aria-live="polite">
           <div class="spec-head">
-            <span class="spec-ico" aria-hidden="true"><img src="../img/mc/ender_pearl.png" alt="" width="24" height="24" /></span>
-            <h3>Partnerships &amp; Events</h3>
+            <span class="spec-ico" aria-hidden="true"><img id="service-preview-ico" src="../img/mc/command_block.png" alt="" width="24" height="24" /></span>
+            <h3 id="service-preview-title">Plugin &amp; Server Dev</h3>
           </div>
-          <p>Server growth partnerships (experience from MC Central &amp; Beldum), hosted survival/PvP tournaments, and streamed creator collaborations.</p>
-          <ul class="spec-list">
-            <li>Partnerships</li>
-            <li>Live Events</li>
-            <li>Stream Collabs</li>
-          </ul>
-          <button type="button" class="pick-btn" data-pick-service="partnerships">Select Service &rarr;</button>
-        </article>
+          <p id="service-preview-desc">Custom Paper/Spigot plugins (PvP, FFA, DonutSMP-style economy, recording worlds), full server setups, tier-list platforms, and companion websites.</p>
+          <div class="service-preview-foot">
+            <ul class="spec-list" id="service-preview-tags">
+              <li>Java Plugins</li>
+              <li>PvP &amp; Economy</li>
+              <li>Tier Lists &amp; Web</li>
+            </ul>
+            <button type="button" class="btn sm cyan" id="service-preview-apply">Request This Service &darr;</button>
+          </div>
+        </div>
       </div>
 
       <div class="panel estimator" id="commission-estimator" aria-labelledby="est-title">
         <div class="est-head">
           <div>
             <h3 class="px" id="est-title" style="font-size:15px">Quick Estimate</h3>
-            <p class="est-sub">Tap what you need for a ballpark price (capped at $15 max &mdash; collabs &amp; trades welcome too).</p>
+            <p class="est-sub">Pick a scope for a ballpark price (capped at $15 max &mdash; collabs &amp; trades welcome too).</p>
           </div>
           <div class="est-total-box" aria-live="polite">
             <span class="est-total-label">Estimated Total</span>
@@ -135,26 +200,15 @@
           </div>
         </div>
 
-        <div class="est-group">
-          <span class="field-label" id="est-base-label">1. Pick Base Scope</span>
-          <div class="est-options" role="radiogroup" aria-labelledby="est-base-label">
-            <button type="button" class="est-opt" role="radio" aria-checked="false" data-est-base="collab" data-price="0" data-eta="Flexible" data-svc="partnerships" data-label="Collab / Volunteer">
-              <span><b>Collab / Volunteer</b><small>Events, staff trial, or creator collab</small></span>
-              <strong class="mono">$0</strong>
-            </button>
-            <button type="button" class="est-opt" role="radio" aria-checked="false" data-est-base="quick" data-price="2" data-eta="1–2 days" data-svc="moderation" data-label="Config / Quick Fix">
-              <span><b>Config / Quick Fix</b><small>Small tweaks, perms, or Discord channels</small></span>
-              <strong class="mono">$2</strong>
-            </button>
-            <button type="button" class="est-opt selected" role="radio" aria-checked="true" data-est-base="standard" data-price="5" data-eta="2–4 days" data-svc="server-dev" data-label="Standard Plugin / Setup">
-              <span><b>Standard Plugin / Setup</b><small>Custom Paper feature, PvP/FFA, or mod setup</small></span>
-              <strong class="mono">$5</strong>
-            </button>
-            <button type="button" class="est-opt" role="radio" aria-checked="false" data-est-base="full" data-price="8" data-eta="4–7 days" data-svc="server-dev" data-label="Full System / Event Build">
-              <span><b>Full System / Event Build</b><small>Multi-feature plugin, economy, or full server</small></span>
-              <strong class="mono">$8</strong>
-            </button>
-          </div>
+        <div class="field">
+          <label for="est-base-select">1. Pick Base Scope</label>
+          <select class="select" id="est-base-select">
+            <option value="collab" data-price="0" data-eta="Flexible" data-svc="partnerships" data-label="Collab / Volunteer" data-desc="Events, staff trial, or creator collab">Collab / Volunteer ($0 &middot; Flexible)</option>
+            <option value="quick" data-price="2" data-eta="1–2 days" data-svc="moderation" data-label="Config / Quick Fix" data-desc="Small tweaks, perms, or Discord channels">Config / Quick Fix ($2 &middot; 1&ndash;2 days)</option>
+            <option value="standard" selected data-price="5" data-eta="2–4 days" data-svc="server-dev" data-label="Standard Plugin / Setup" data-desc="Custom Paper feature, PvP/FFA, or mod setup">Standard Plugin / Setup ($5 &middot; 2&ndash;4 days)</option>
+            <option value="full" data-price="8" data-eta="4–7 days" data-svc="server-dev" data-label="Full System / Event Build" data-desc="Multi-feature plugin, economy, or full server">Full System / Event Build ($8 &middot; 4&ndash;7 days)</option>
+          </select>
+          <p class="est-base-desc" id="est-base-desc">Custom Paper feature, PvP/FFA, or mod setup</p>
         </div>
 
         <div class="est-group">
@@ -186,7 +240,7 @@
     </section>
 
     <section id="ticket-hub" aria-labelledby="hub-title" style="padding-top:16px">
-      <div class="sec-head"><span class="num">02</span><h2 id="hub-title">Live Hiring Ticket</h2></div>
+      <div class="sec-head"><span class="num">03</span><h2 id="hub-title">Live Hiring Ticket</h2></div>
 
       <div class="steps-strip">
         <div class="panel step-box">
@@ -232,15 +286,14 @@
 
           <div class="form-grid two-col">
             <div class="field span-2">
-              <span class="field-label" id="svc-group-label">What do you want to hire me for?</span>
-              <div class="svc-chips" role="radiogroup" aria-labelledby="svc-group-label">
-                <button type="button" class="svc-chip" role="radio" aria-checked="true" data-svc="server-dev">Plugin &amp; Server Dev</button>
-                <button type="button" class="svc-chip" role="radio" aria-checked="false" data-svc="moderation">Discord Mod &amp; Staff</button>
-                <button type="button" class="svc-chip" role="radio" aria-checked="false" data-svc="partnerships">Partnerships</button>
-                <button type="button" class="svc-chip" role="radio" aria-checked="false" data-svc="events">Events &amp; Content</button>
-                <button type="button" class="svc-chip" role="radio" aria-checked="false" data-svc="other">Custom / Other</button>
-              </div>
-              <input type="hidden" id="f-service" name="service" value="server-dev" />
+              <label for="f-service">What do you want to hire me for?</label>
+              <select class="select" id="f-service" name="service">
+                <option value="server-dev">Plugin &amp; Server Dev</option>
+                <option value="moderation">Discord Mod &amp; Staff</option>
+                <option value="partnerships">Partnerships</option>
+                <option value="events">Events &amp; Content</option>
+                <option value="other">Custom / Other</option>
+              </select>
             </div>
 
             <div class="field">
@@ -357,78 +410,6 @@
             <span>Save your private link to return anytime.</span>
           </div>
         </div>
-      </div>
-    </section>
-
-    <section id="vouches" aria-labelledby="vouches-title" style="padding-top:20px">
-      <div class="sec-head"><span class="num">03</span><h2 id="vouches-title">Client Vouches</h2></div>
-
-      <div class="vouch-summary">
-        <p class="sub" style="margin:0">Worked with me before? Leave a quick vouch below &mdash; no ticket needed.</p>
-        <div class="vouch-score" id="vouch-score" hidden>
-          <span class="vouch-stars" id="vouch-avg-stars" aria-hidden="true">★★★★★</span>
-          <span id="vouch-avg-text">5.0 / 5</span>
-        </div>
-      </div>
-
-      <div class="vouch-grid" id="vouch-list">
-        <p style="color:var(--muted);font-size:14px;font-weight:500" id="vouch-empty-msg">Loading vouches&hellip;</p>
-      </div>
-
-      <div class="panel hire-panel" id="vouch-form-panel">
-        <h3 class="px" style="font-size:16px;margin-bottom:6px">Leave a Vouch</h3>
-        <p style="color:var(--text-2);font-size:14px;font-weight:500;margin-bottom:16px">Past server owners, staff leads, and commission clients can post a public vouch right here without opening a ticket.</p>
-
-        <div id="vouch-alert" class="alert-box" role="alert" hidden></div>
-
-        <form id="vouch-form" novalidate>
-          <div class="hp-wrap" aria-hidden="true">
-            <label for="v-website">Leave empty</label>
-            <input type="text" id="v-website" name="website_url" tabindex="-1" autocomplete="off" />
-          </div>
-
-          <div class="form-grid two-col">
-            <div class="field">
-              <label for="v-author">Your Name / Discord <small>Required</small></label>
-              <input class="input" type="text" id="v-author" name="author" maxlength="60" placeholder="e.g. Alex or @alex" aria-describedby="err-v-author" required />
-              <p class="field-err" id="err-v-author" role="alert" hidden></p>
-            </div>
-
-            <div class="field">
-              <label for="v-role">Server / Role <small>Required</small></label>
-              <input class="input" type="text" id="v-role" name="role" maxlength="80" placeholder="e.g. Owner @ CrystalPvP" aria-describedby="err-v-role" required />
-              <p class="field-err" id="err-v-role" role="alert" hidden></p>
-            </div>
-
-            <div class="field">
-              <label for="v-service">What We Worked On <small>Optional</small></label>
-              <input class="input" type="text" id="v-service" name="service" maxlength="48" placeholder="e.g. Custom PvP Plugin, Discord Mod" />
-            </div>
-
-            <div class="field">
-              <span class="field-label" id="v-rating-label">Rating</span>
-              <div class="star-picker" id="v-star-picker" role="radiogroup" aria-labelledby="v-rating-label">
-                <button type="button" class="star-btn active" data-star="1" aria-label="1 star" aria-checked="false" role="radio">&#9733;</button>
-                <button type="button" class="star-btn active" data-star="2" aria-label="2 stars" aria-checked="false" role="radio">&#9733;</button>
-                <button type="button" class="star-btn active" data-star="3" aria-label="3 stars" aria-checked="false" role="radio">&#9733;</button>
-                <button type="button" class="star-btn active" data-star="4" aria-label="4 stars" aria-checked="false" role="radio">&#9733;</button>
-                <button type="button" class="star-btn active" data-star="5" aria-label="5 stars" aria-checked="true" role="radio">&#9733;</button>
-              </div>
-              <input type="hidden" id="v-rating" name="rating" value="5" />
-            </div>
-
-            <div class="field span-2">
-              <label for="v-quote">Your Vouch <small class="mono"><span id="v-char-count">0</span> / 500</small></label>
-              <textarea class="textarea" id="v-quote" name="quote" maxlength="500" placeholder="Share how it went — speed, quality, communication..." aria-describedby="err-v-quote" required></textarea>
-              <p class="field-err" id="err-v-quote" role="alert" hidden></p>
-            </div>
-          </div>
-
-          <div class="form-foot">
-            <p class="form-note">Published right away on this page &amp; logged to Kerosene&apos;s Discord.</p>
-            <button class="btn cyan" type="submit" id="submit-vouch-btn">Post Vouch &rarr;</button>
-          </div>
-        </form>
       </div>
     </section>
   </div>

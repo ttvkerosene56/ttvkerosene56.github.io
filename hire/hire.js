@@ -65,9 +65,12 @@
     chat: document.getElementById('pane-chat'),
   };
 
-  const serviceCards = [...document.querySelectorAll('[data-service-card]')];
-  const pickServiceBtns = [...document.querySelectorAll('[data-pick-service]')];
-  const svcChips = [...document.querySelectorAll('.svc-chip[data-svc]')];
+  const servicePicker = document.getElementById('service-picker');
+  const servicePreviewIco = document.getElementById('service-preview-ico');
+  const servicePreviewTitle = document.getElementById('service-preview-title');
+  const servicePreviewDesc = document.getElementById('service-preview-desc');
+  const servicePreviewTags = document.getElementById('service-preview-tags');
+  const servicePreviewApply = document.getElementById('service-preview-apply');
   const serviceInput = document.getElementById('f-service');
 
   const hireForm = document.getElementById('hire-form');
@@ -280,30 +283,76 @@
     btn.addEventListener('click', () => switchTab(btn.dataset.hubTab));
   });
 
+  const SERVICE_DETAILS = {
+    'server-dev': {
+      title: 'Plugin & Server Dev',
+      ico: '../img/mc/command_block.png',
+      desc: 'Custom Paper/Spigot plugins (PvP, FFA, DonutSMP-style economy, recording worlds), full server setups, tier-list platforms, and companion websites.',
+      tags: ['Java Plugins', 'PvP & Economy', 'Tier Lists & Web'],
+    },
+    'moderation': {
+      title: 'Discord Mod & Staff',
+      ico: '../img/mc/writable_book.png',
+      desc: 'High-staff management, moderation systems, bot/permission audits, and keeping 3,000+ member Minecraft communities organized and raid-safe.',
+      tags: ['High Staff', 'Discord Setup', 'Moderation'],
+    },
+    'partnerships': {
+      title: 'Partnerships & Events',
+      ico: '../img/mc/ender_pearl.png',
+      desc: 'Server growth partnerships (experience from MC Central & Beldum), hosted survival/PvP tournaments, and streamed creator collaborations.',
+      tags: ['Partnerships', 'Live Events', 'Stream Collabs'],
+    },
+    'events': {
+      title: 'Events & Content',
+      ico: '../img/mc/netherite_sword.png',
+      desc: 'Streamed Minecraft PvP tournaments, SMP events, and creator collaborations across Twitch, YouTube, and TikTok.',
+      tags: ['Live Events', 'Twitch & YouTube', 'Stream Collabs'],
+    },
+    'other': {
+      title: 'Custom / Other',
+      ico: '../img/mc/emerald.png',
+      desc: 'Have a unique Minecraft server, Discord, or creator project in mind? Share the details below and we can scope it out together.',
+      tags: ['Custom Scope', 'Flexible', 'Direct Chat'],
+    },
+  };
+
   function selectService(svcKey, scrollToForm = false) {
     if (!SERVICE_LABELS[svcKey]) return;
     if (serviceInput) serviceInput.value = svcKey;
-    svcChips.forEach(chip => {
-      chip.setAttribute('aria-checked', String(chip.dataset.svc === svcKey));
-    });
-    serviceCards.forEach(card => {
-      const match = card.dataset.serviceCard === svcKey;
-      card.classList.toggle('selected', match);
-      const btn = card.querySelector('[data-pick-service]');
-      if (btn) btn.innerHTML = match ? 'Selected &check;' : 'Select Service &rarr;';
-    });
+    if (servicePicker) servicePicker.value = svcKey;
+
+    const info = SERVICE_DETAILS[svcKey];
+    if (info) {
+      if (servicePreviewIco) servicePreviewIco.src = info.ico;
+      if (servicePreviewTitle) servicePreviewTitle.textContent = info.title;
+      if (servicePreviewDesc) servicePreviewDesc.textContent = info.desc;
+      if (servicePreviewTags) {
+        servicePreviewTags.textContent = '';
+        info.tags.forEach(t => {
+          const li = document.createElement('li');
+          li.textContent = t;
+          servicePreviewTags.appendChild(li);
+        });
+      }
+    }
+
     if (scrollToForm) {
       switchTab('new');
       document.getElementById('ticket-hub')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
 
-  svcChips.forEach(chip => {
-    chip.addEventListener('click', () => selectService(chip.dataset.svc, false));
-  });
-  pickServiceBtns.forEach(btn => {
-    btn.addEventListener('click', () => selectService(btn.dataset.pickService, true));
-  });
+  if (servicePicker) {
+    servicePicker.addEventListener('change', () => selectService(servicePicker.value, false));
+  }
+  if (serviceInput) {
+    serviceInput.addEventListener('change', () => selectService(serviceInput.value, false));
+  }
+  if (servicePreviewApply) {
+    servicePreviewApply.addEventListener('click', () => {
+      selectService(servicePicker?.value || serviceInput?.value || 'server-dev', true);
+    });
+  }
 
   if (detailsInput && charCount) {
     detailsInput.addEventListener('input', () => {
@@ -909,7 +958,8 @@
   const estWrap = document.getElementById('commission-estimator');
   if (estWrap) {
     const MAX_ESTIMATE = 15;
-    const estBaseBtns = estWrap.querySelectorAll('[data-est-base]');
+    const estBaseSelect = document.getElementById('est-base-select');
+    const estBaseDesc = document.getElementById('est-base-desc');
     const estAddonBtns = estWrap.querySelectorAll('[data-est-addon]');
     const estTotalEl = document.getElementById('est-total');
     const estEtaEl = document.getElementById('est-eta');
@@ -917,16 +967,20 @@
     const estResetBtn = document.getElementById('est-reset');
     const estApplyBtn = document.getElementById('est-apply');
 
-    function getSelectedBase() {
-      return estWrap.querySelector('[data-est-base].selected') || estBaseBtns[2] || estBaseBtns[0];
+    function getSelectedBaseOption() {
+      if (!estBaseSelect) return null;
+      return estBaseSelect.options[estBaseSelect.selectedIndex] || estBaseSelect.options[0] || null;
     }
 
     function computeEstimate() {
-      const baseBtn = getSelectedBase();
-      const basePrice = parseInt(baseBtn?.dataset.price || '0', 10) || 0;
-      const baseLabel = baseBtn?.dataset.label || 'Standard Plugin / Setup';
-      const baseSvc = baseBtn?.dataset.svc || 'server-dev';
-      let eta = baseBtn?.dataset.eta || 'Flexible';
+      const opt = getSelectedBaseOption();
+      const basePrice = parseInt(opt?.dataset.price || '0', 10) || 0;
+      const baseLabel = opt?.dataset.label || 'Standard Plugin / Setup';
+      const baseSvc = opt?.dataset.svc || 'server-dev';
+      const baseDesc = opt?.dataset.desc || '';
+      let eta = opt?.dataset.eta || 'Flexible';
+
+      if (estBaseDesc) estBaseDesc.textContent = baseDesc;
 
       const pickedAddons = [];
       let addonsSum = 0;
@@ -952,16 +1006,9 @@
       return { total, eta, baseSvc, parts, summary };
     }
 
-    estBaseBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        estBaseBtns.forEach(b => {
-          const active = b === btn;
-          b.classList.toggle('selected', active);
-          b.setAttribute('aria-checked', active ? 'true' : 'false');
-        });
-        computeEstimate();
-      });
-    });
+    if (estBaseSelect) {
+      estBaseSelect.addEventListener('change', computeEstimate);
+    }
 
     estAddonBtns.forEach(btn => {
       btn.addEventListener('click', () => {
@@ -973,11 +1020,7 @@
 
     if (estResetBtn) {
       estResetBtn.addEventListener('click', () => {
-        estBaseBtns.forEach(b => {
-          const active = b.dataset.estBase === 'standard';
-          b.classList.toggle('selected', active);
-          b.setAttribute('aria-checked', active ? 'true' : 'false');
-        });
+        if (estBaseSelect) estBaseSelect.value = 'standard';
         estAddonBtns.forEach(b => b.setAttribute('aria-pressed', 'false'));
         computeEstimate();
       });
@@ -1011,9 +1054,7 @@
 
         const hub = document.getElementById('ticket-hub');
         if (hub) hub.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        if (typeof window.showToast === 'function') {
-          window.showToast(`Applied ~$${est.total} estimate to ticket form`, 'Estimate Ready');
-        }
+        toast(`Applied ~$${est.total} estimate to ticket form`, 'Estimate Ready');
       });
     }
 
