@@ -349,7 +349,7 @@
         avatar.height = 34;
         avatar.alt = '';
         if (m.sender === 'admin') {
-          avatar.src = 'https://mc-heads.net/avatar/kerosene56/64';
+          avatar.src = '../img/head-skin.png';
           avatar.onerror = () => { avatar.onerror = null; avatar.src = '../img/head-flat.png'; };
         } else {
           const cleanIgn = /^[a-zA-Z0-9_]{3,16}$/.test(m.author || '') ? m.author : 'MHF_Steve';

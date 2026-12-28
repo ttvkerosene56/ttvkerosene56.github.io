@@ -236,7 +236,7 @@
         canvas,
         width: wrap.clientWidth || 320,
         height: wrap.clientHeight || 320,
-        skin: 'https://mc-heads.net/skin/kerosene56',
+        skin: './img/skin.png',
       });
       viewer.fov = 40;
       viewer.zoom = 0.88;
